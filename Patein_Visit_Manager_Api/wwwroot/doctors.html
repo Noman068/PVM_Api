@@ -1,0 +1,383 @@
+<!-- Author: Noman Nawaz Cheema | Date: 2025-08-16 -->
+<!doctype html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<title>Doctors - Patient Visit Manager</title>
+	<link rel="stylesheet" href="/css/site.css" />
+</head>
+<body>
+	<div class="container">
+		<div class="page-header">
+			<h1 class="page-title">Doctor Management</h1>
+		</div>
+		
+		<nav class="nav-bar">
+			<div class="nav-links">
+				<a href="/index.html" class="nav-link">Home</a>
+				<a href="/patients.html" class="nav-link">Patients</a>
+				<a href="/doctors.html" class="nav-link active">Doctors</a>
+				<a href="/visits.html" class="nav-link">Visits</a>
+				<a href="/activity.html" class="nav-link">Activity Logs</a>
+				<a href="/register.html" class="nav-link">Admin Panel</a>
+				<a href="#" onclick="logout()" class="nav-link">Logout</a>
+			</div>
+		</nav>
+		
+		<div id="status" class="status-container status-info hidden">
+			<div id="statusText">Loading...</div>
+		</div>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Doctor Operations</h2>
+			<div class="form-grid">
+				<button id="load" class="btn btn-primary">Load Doctors</button>
+				<button onclick="location.href='/index.html'" class="btn btn-secondary">Back to Home</button>
+			</div>
+		</div>
+		
+		<div class="list-container fade-in">
+			<div class="list-header">Doctor List</div>
+			<div id="list"></div>
+		</div>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Add New Doctor</h2>
+			<form id="addDoctorForm">
+				<div class="form-grid">
+					<input placeholder="First Name" id="firstName" required />
+					<input placeholder="Last Name" id="lastName" required />
+					<input placeholder="Specialty" id="specialty" />
+				</div>
+				<button type="submit" class="btn btn-success">Add Doctor</button>
+			</form>
+		</div>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Update Doctor</h2>
+			<form id="findDoctorForm">
+				<div class="form-grid">
+					<input placeholder="Doctor Full Name" id="searchDoctorName" required />
+				</div>
+				<button type="submit" class="btn btn-secondary">Find Doctor</button>
+			</form>
+			<div id="updateDoctorDetails" class="hidden mt-3">
+				<form id="updateDoctorForm">
+					<div class="form-grid">
+						<input placeholder="First Name" id="updateFirstName" required />
+						<input placeholder="Last Name" id="updateLastName" required />
+						<input placeholder="Specialty" id="updateSpecialty" />
+					</div>
+					<button type="submit" class="btn btn-warning">Update Doctor</button>
+				</form>
+			</div>
+		</div>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Delete Doctor</h2>
+			<form id="deleteDoctorForm">
+				<div class="form-grid">
+					<input placeholder="Doctor Full Name" id="deleteDoctorName" required />
+				</div>
+				<button type="submit" class="btn btn-danger">Delete Doctor</button>
+			</form>
+		</div>
+	</div>
+
+	<script>
+	const list = document.getElementById('list');
+	const status = document.getElementById('status');
+	const statusText = document.getElementById('statusText');
+	const updateDoctorDetails = document.getElementById('updateDoctorDetails');
+	
+	const authHeaders = () => {
+		const t = localStorage.getItem('token');
+		return t ? { 'Authorization': 'Bearer ' + t } : {};
+	}
+	
+	// Check authentication and permissions
+	(async () => {
+		try {
+			const res = await fetch('/api/auth/permissions', { headers: authHeaders() });
+			const perms = res.ok ? await res.json() : [];
+			
+			// Debug: Log permissions to console
+			console.log('User permissions:', perms);
+			
+			const hasDoctorPermission = perms.includes('Doctors.Read');
+			console.log('Has Doctors.Read permission:', hasDoctorPermission);
+			
+			if (!hasDoctorPermission) {
+				statusText.textContent = 'Access Denied - Doctors.Read permission required';
+				status.className = 'status-container status-error';
+				status.classList.remove('hidden');
+				document.getElementById('load').disabled = true;
+			} else {
+				statusText.textContent = 'Authenticated - Doctors.Read permission granted';
+				status.className = 'status-container status-success';
+				status.classList.remove('hidden');
+			}
+		} catch (error) {
+			console.error('Error checking permissions:', error);
+			statusText.textContent = 'Error checking permissions';
+			status.className = 'status-container status-error';
+			status.classList.remove('hidden');
+		}
+	})();
+	
+	document.getElementById('load').onclick = async () => {
+		list.innerHTML = '';
+		const loadBtn = document.getElementById('load');
+		loadBtn.disabled = true;
+		loadBtn.innerHTML = '<span class="spinner"></span> Loading...';
+		
+		try {
+			const res = await fetch('/api/doctors', { headers: authHeaders() });
+			if (!res.ok) { 
+				if (res.status === 403) {
+					alert('Access denied - Doctors.Read permission required');
+				} else {
+					alert('Error loading doctor data');
+				}
+				return; 
+			}
+			const data = await res.json();
+			if (data.length === 0) {
+				const li = document.createElement('li');
+				li.className = 'list-item';
+				li.textContent = 'No doctor records found';
+				list.appendChild(li);
+			} else {
+				for (const d of data) {
+					const li = document.createElement('li');
+					li.className = 'list-item';
+					li.innerHTML = `
+						<div class="list-item-content">
+							<strong>${d.id}:</strong> Dr. ${d.firstName} ${d.lastName} 
+							${d.specialty ? `| Specialty: ${d.specialty}` : ''}
+						</div>
+					`;
+					list.appendChild(li);
+				}
+			}
+		} catch (error) {
+			console.error('Error loading doctors:', error);
+			alert('Error loading doctor data');
+		} finally {
+			loadBtn.disabled = false;
+			loadBtn.textContent = 'Load Doctors';
+		}
+	};
+	
+	// Add Doctor Form
+	document.getElementById('addDoctorForm').onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = e.target.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Adding...';
+		
+		try {
+			const body = {
+				firstName: document.getElementById('firstName').value,
+				lastName: document.getElementById('lastName').value,
+				specialty: document.getElementById('specialty').value
+			};
+			
+			const res = await fetch('/api/doctors', { 
+				method: 'POST', 
+				headers: { 'Content-Type': 'application/json', ...authHeaders() }, 
+				body: JSON.stringify(body) 
+			});
+			
+			if (res.ok) {
+				alert('Doctor added successfully!');
+				e.target.reset();
+			} else {
+				const text = await res.text();
+				alert('Error: ' + text);
+			}
+		} catch (error) {
+			alert('Error adding doctor');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Add Doctor';
+		}
+	};
+	
+	// Find Doctor Form
+	document.getElementById('findDoctorForm').onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = e.target.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Searching...';
+		
+		try {
+			const doctorName = document.getElementById('searchDoctorName').value.trim();
+			
+			// Validate name (alphabets and spaces only)
+			const nameRegex = /^[a-zA-Z\s]+$/;
+			if (!nameRegex.test(doctorName)) {
+				alert('Doctor name should contain only alphabets and spaces');
+				document.getElementById('searchDoctorName').focus();
+				return;
+			}
+			
+			// Search for doctor by name
+			const res = await fetch('/api/doctors', { headers: authHeaders() });
+			if (!res.ok) {
+				alert('Error searching for doctor');
+				return;
+			}
+			
+			const allDoctors = await res.json();
+			const foundDoctors = allDoctors.filter(d => 
+				`${d.firstName} ${d.lastName}`.toLowerCase() === doctorName.toLowerCase()
+			);
+			
+			if (foundDoctors.length === 0) {
+				alert('No doctor found with that name');
+				updateDoctorDetails.classList.add('hidden');
+				return;
+			}
+			
+			if (foundDoctors.length > 1) {
+				alert(`Multiple doctors found with name "${doctorName}". Please be more specific.`);
+				updateDoctorDetails.classList.add('hidden');
+				return;
+			}
+			
+			// Fill the update form with doctor data
+			const doctor = foundDoctors[0];
+			document.getElementById('updateFirstName').value = doctor.firstName || '';
+			document.getElementById('updateLastName').value = doctor.lastName || '';
+			document.getElementById('updateSpecialty').value = doctor.specialty || '';
+			
+			// Store the doctor ID for the update operation
+			document.getElementById('updateDoctorForm').setAttribute('data-doctor-id', doctor.id);
+			
+			// Show the update form
+			updateDoctorDetails.classList.remove('hidden');
+			
+		} catch (error) {
+			alert('Error searching for doctor');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Find Doctor';
+		}
+	};
+	
+	// Update Doctor Form
+	document.getElementById('updateDoctorForm').onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = e.target.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Updating...';
+		
+		try {
+			const doctorId = e.target.getAttribute('data-doctor-id');
+			if (!doctorId) {
+				alert('Please search for a doctor first');
+				return;
+			}
+			
+			const body = {
+				firstName: document.getElementById('updateFirstName').value,
+				lastName: document.getElementById('updateLastName').value,
+				specialty: document.getElementById('updateSpecialty').value
+			};
+			
+			const res = await fetch(`/api/doctors/${doctorId}`, { 
+				method: 'PUT', 
+				headers: { 'Content-Type': 'application/json', ...authHeaders() }, 
+				body: JSON.stringify(body) 
+			});
+			
+			if (res.ok) {
+				alert('Doctor updated successfully!');
+				e.target.reset();
+				updateDoctorDetails.classList.add('hidden');
+				document.getElementById('findDoctorForm').reset();
+			} else {
+				const text = await res.text();
+				alert('Error: ' + text);
+			}
+		} catch (error) {
+			alert('Error updating doctor');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Update Doctor';
+		}
+	};
+	
+	// Delete Doctor Form
+	document.getElementById('deleteDoctorForm').onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = e.target.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Deleting...';
+		
+		try {
+			const doctorName = document.getElementById('deleteDoctorName').value.trim();
+			
+			// Validate name (alphabets and spaces only)
+			const nameRegex = /^[a-zA-Z\s]+$/;
+			if (!nameRegex.test(doctorName)) {
+				alert('Doctor name should contain only alphabets and spaces');
+				document.getElementById('deleteDoctorName').focus();
+				return;
+			}
+			
+			if (!confirm(`Are you sure you want to delete doctor "${doctorName}"? This action cannot be undone.`)) {
+				return;
+			}
+			
+			// Search for doctor by name
+			const res = await fetch('/api/doctors', { headers: authHeaders() });
+			if (!res.ok) {
+				alert('Error searching for doctor');
+				return;
+			}
+			
+			const allDoctors = await res.json();
+			const foundDoctors = allDoctors.filter(d => 
+				`${d.firstName} ${d.lastName}`.toLowerCase() === doctorName.toLowerCase()
+			);
+			
+			if (foundDoctors.length === 0) {
+				alert('No doctor found with that name');
+				return;
+			}
+			
+			if (foundDoctors.length > 1) {
+				alert(`Multiple doctors found with name "${doctorName}". Please be more specific.`);
+				return;
+			}
+			
+			// Delete the doctor using cascade delete
+			const deleteRes = await fetch(`/api/doctors/delete-by-name?doctorFullName=${encodeURIComponent(doctorName)}`, { 
+				method: 'DELETE', 
+				headers: authHeaders() 
+			});
+			
+			if (deleteRes.ok) {
+				alert('Doctor deleted successfully!');
+				e.target.reset();
+			} else {
+				const text = await deleteRes.text();
+				alert('Error: ' + text);
+			}
+		} catch (error) {
+			alert('Error deleting doctor');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Delete Doctor';
+		}
+	};
+	
+	function logout() {
+		localStorage.removeItem('token');
+		location.href = '/login.html';
+	}
+	</script>
+</body>
+</html>

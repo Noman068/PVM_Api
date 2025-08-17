@@ -1,0 +1,131 @@
+<!-- Author: Noman Nawaz Cheema | Date: 2025-08-16 -->
+<!doctype html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<title>Activity Logs - Patient Visit Manager</title>
+	<link rel="stylesheet" href="/css/site.css" />
+</head>
+<body>
+	<div class="container">
+		<div class="page-header">
+			<h1 class="page-title">Activity Logs</h1>
+		</div>
+		
+		<nav class="nav-bar">
+			<div class="nav-links">
+				<a href="/index.html" class="nav-link">Home</a>
+				<a href="/patients.html" class="nav-link">Patients</a>
+				<a href="/doctors.html" class="nav-link">Doctors</a>
+				<a href="/visits.html" class="nav-link">Visits</a>
+				<a href="/activity.html" class="nav-link active">Activity Logs</a>
+				<a href="/register.html" class="nav-link">Admin Panel</a>
+				<a href="#" onclick="logout()" class="nav-link">Logout</a>
+			</div>
+		</nav>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Activity Operations</h2>
+			<div class="form-grid">
+				<button id="load" class="btn btn-primary">Load Activity</button>
+				<button onclick="location.href='/index.html'" class="btn btn-secondary">Back to Home</button>
+			</div>
+		</div>
+		
+		<div class="list-container fade-in">
+			<div class="list-header">Activity Log</div>
+			<div id="list"></div>
+		</div>
+	</div>
+
+	<script>
+	const list = document.getElementById('list');
+	
+	const authHeaders = () => {
+		const t = localStorage.getItem('token');
+		return t ? { 'Authorization': 'Bearer ' + t } : {};
+	}
+	
+	// Check authentication and permissions
+	(async () => {
+		try {
+			const res = await fetch('/api/auth/permissions', { headers: authHeaders() });
+			const perms = res.ok ? await res.json() : [];
+			
+			// Debug: Log permissions to console
+			console.log('User permissions:', perms);
+			
+			// Check if user has Activity.Read permission (Admin users have this by default)
+			const hasActivityPermission = perms.includes('Activity.Read');
+			
+			console.log('Has Activity.Read permission:', hasActivityPermission);
+			
+			if (!hasActivityPermission) {
+				list.innerHTML = '';
+				const li = document.createElement('li');
+				li.className = 'list-item permission-denied';
+				li.textContent = 'Access Denied - Admin privileges required to view Activity Log';
+				list.appendChild(li);
+				document.getElementById('load').disabled = true;
+			}
+		} catch (error) {
+			console.error('Error checking permissions:', error);
+		}
+	})();
+	
+	document.getElementById('load').onclick = async () => {
+		list.innerHTML = '';
+		const loadBtn = document.getElementById('load');
+		loadBtn.disabled = true;
+		loadBtn.innerHTML = '<span class="spinner"></span> Loading...';
+		
+		try {
+			const res = await fetch('/api/activity', { headers: authHeaders() });
+			if (!res.ok) { 
+				if (res.status === 403) {
+					alert('Access denied - Admin privileges required');
+				} else {
+					alert('Error loading activity data');
+				}
+				return; 
+			}
+			const data = await res.json();
+			if (data.length === 0) {
+				const li = document.createElement('li');
+				li.className = 'list-item';
+				li.textContent = 'No activity records found';
+				list.appendChild(li);
+			} else {
+				for (const a of data) {
+					const li = document.createElement('li');
+					li.className = 'list-item';
+					li.innerHTML = `
+						<div class="list-item-content">
+							<strong>${a.id}:</strong> [${a.timestamp}] ${a.role} - ${a.action} - 
+							<span style="color: ${a.performed ? 'var(--success-color)' : 'var(--error-color)'}">
+								${a.performed ? 'OK' : 'FAIL'}
+							</span>
+							${a.details ? `<br><small><strong>Details:</strong> ${a.details}</small>` : ''}
+							${a.userId ? `<br><small><strong>User:</strong> ${a.userId}</small>` : ''}
+						</div>
+					`;
+					list.appendChild(li);
+				}
+			}
+		} catch (error) {
+			console.error('Error loading activity:', error);
+			alert('Error loading activity data');
+		} finally {
+			loadBtn.disabled = false;
+			loadBtn.textContent = 'Load Activity';
+		}
+	};
+	
+	function logout() {
+		localStorage.removeItem('token');
+		location.href = '/login.html';
+	}
+	</script>
+</body>
+</html>
+

@@ -1,0 +1,73 @@
+<!-- Author: Noman Nawaz Cheema | Date: 2025-08-16 -->
+<!doctype html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<title>Patient Visit Manager</title>
+	<link rel="stylesheet" href="/css/site.css" />
+</head>
+<body>
+	<div class="container">
+		<div class="page-header">
+			<h1 class="page-title">Patient Visit Manager</h1>
+		</div>
+		
+		<div id="guard" class="status-container status-error hidden"></div>
+		
+		<div id="content" class="hidden">
+			<nav class="nav-bar">
+				<div class="nav-links">
+					<a href="/patients.html" class="nav-link">Patients</a>
+					<a href="/doctors.html" class="nav-link">Doctors</a>
+					<a href="/visits.html" class="nav-link">Visits</a>
+					<a href="/activity.html" class="nav-link">Activity Logs</a>
+					<a href="/register.html" class="nav-link">Admin Panel</a>
+					<a href="#" onclick="logout()" class="nav-link">Logout</a>
+				</div>
+			</nav>
+			
+			<div class="card fade-in">
+				<div class="card-header">Welcome to Patient Visit Manager</div>
+				<p>Select an option from the navigation menu above to manage patients, doctors, visits, or view activity logs.</p>
+				<p>You are logged in as: <strong id="userRole">Loading...</strong></p>
+			</div>
+		</div>
+	</div>
+
+	<script>
+	const guard = document.getElementById('guard');
+	const content = document.getElementById('content');
+	const userRoleElement = document.getElementById('userRole');
+	const token = localStorage.getItem('token');
+	
+	if (!token) { 
+		guard.textContent = 'Please login first.'; 
+		guard.classList.remove('hidden');
+	} else {
+		try {
+			const payload = JSON.parse(atob(token.split('.')[1]));
+			const role = payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
+			userRoleElement.textContent = role || 'User';
+			content.classList.remove('hidden');
+			
+			// Highlight current page in navigation
+			const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+			const navLinks = document.querySelectorAll('.nav-link');
+			navLinks.forEach(link => {
+				if (link.getAttribute('href') === '/' + currentPage) {
+					link.classList.add('active');
+				}
+			});
+		} catch { 
+			guard.textContent = 'Invalid token. Please login again.'; 
+			guard.classList.remove('hidden');
+		}
+	}
+	
+	function logout() {
+		localStorage.removeItem('token');
+		location.href = '/login.html';
+	}
+	</script>
+</body>
+</html>

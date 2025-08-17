@@ -1,0 +1,102 @@
+<!-- Author: Noman Nawaz Cheema | Date: 2025-08-16 -->
+<!doctype html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<title>Login - Patient Visit Manager</title>
+	<link rel="stylesheet" href="/css/site.css" />
+</head>
+<body>
+	<div class="container">
+		<div class="page-header">
+			<h1 class="page-title">Patient Visit Manager</h1>
+		</div>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">User Login</h2>
+			<form id="loginForm">
+				<div class="form-grid">
+					<input placeholder="Username" id="user" required />
+					<input placeholder="Password" id="pass" type="password" required />
+				</div>
+				<button type="submit" class="btn btn-primary">Login</button>
+			</form>
+		</div>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Admin Access</h2>
+			<p class="text-center mb-3">Admin users can access role management</p>
+			<form id="adminAuthForm">
+				<div class="form-grid">
+					<input placeholder="Admin Username" id="auser" required />
+					<input placeholder="Admin Password" id="apass" type="password" required />
+				</div>
+				<button type="submit" class="btn btn-secondary">Proceed to Admin Panel</button>
+			</form>
+		</div>
+	</div>
+	
+	<script>
+	const form = document.getElementById('loginForm');
+	form.onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = form.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Logging in...';
+		
+		try {
+			const res = await fetch('/api/auth/login', {
+				method: 'POST',
+				headers: { 'Content-Type':'application/json' },
+				body: JSON.stringify({ username: document.getElementById('user').value, password: document.getElementById('pass').value })
+			});
+			if (res.ok) {
+				const data = await res.json();
+				localStorage.setItem('token', data.token);
+				alert('Logged in as ' + (data.role || 'user'));
+				location.href = '/index.html';
+			} else {
+				alert('Invalid credentials');
+			}
+		} catch (error) {
+			alert('Login failed. Please try again.');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Login';
+		}
+	}
+
+	const adminAuthForm = document.getElementById('adminAuthForm');
+	adminAuthForm.onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = adminAuthForm.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Verifying...';
+		
+		try {
+			const res = await fetch('/api/auth/login', { 
+				method:'POST', 
+				headers:{'Content-Type':'application/json'}, 
+				body: JSON.stringify({ username: document.getElementById('auser').value, password: document.getElementById('apass').value }) 
+			});
+			if (!res.ok) { 
+				alert('Invalid admin credentials'); 
+				return; 
+			}
+			const data = await res.json();
+			if ((data.role || '') !== 'Admin') { 
+				alert('Only admin can proceed'); 
+				return; 
+			}
+			localStorage.setItem('token', data.token);
+			location.href = '/register.html';
+		} catch (error) {
+			alert('Authentication failed. Please try again.');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Proceed to Admin Panel';
+		}
+	};
+	</script>
+</body>
+</html>

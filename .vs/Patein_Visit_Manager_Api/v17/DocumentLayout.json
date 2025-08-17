@@ -1,0 +1,153 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|d:\\pateint_visit_manager\\patein_visit_manager_api\\patein_visit_manager_api\\controllers\\authcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|solutionrelative:patein_visit_manager_api\\controllers\\authcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|d:\\pateint_visit_manager\\patein_visit_manager_api\\patein_visit_manager_api\\services\\activitylogservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|solutionrelative:patein_visit_manager_api\\services\\activitylogservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|d:\\pateint_visit_manager\\patein_visit_manager_api\\patein_visit_manager_api\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|solutionrelative:patein_visit_manager_api\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|d:\\pateint_visit_manager\\patein_visit_manager_api\\patein_visit_manager_api\\repositories\\implementations\\activityrepository.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|solutionrelative:patein_visit_manager_api\\repositories\\implementations\\activityrepository.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|d:\\pateint_visit_manager\\patein_visit_manager_api\\patein_visit_manager_api\\properties\\launchsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|solutionrelative:patein_visit_manager_api\\properties\\launchsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|d:\\pateint_visit_manager\\patein_visit_manager_api\\patein_visit_manager_api\\controllers\\visitscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|solutionrelative:patein_visit_manager_api\\controllers\\visitscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|d:\\pateint_visit_manager\\patein_visit_manager_api\\patein_visit_manager_api\\controllers\\doctorscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|solutionrelative:patein_visit_manager_api\\controllers\\doctorscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|d:\\pateint_visit_manager\\patein_visit_manager_api\\patein_visit_manager_api\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{6A865FA9-7A92-40A7-A1DC-271F2DC5E2AE}|Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api.csproj|solutionrelative:patein_visit_manager_api\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "AuthController.cs",
+              "DocumentMoniker": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\Controllers\\AuthController.cs",
+              "RelativeDocumentMoniker": "Patein_Visit_Manager_Api\\Controllers\\AuthController.cs",
+              "ToolTip": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\Controllers\\AuthController.cs",
+              "RelativeToolTip": "Patein_Visit_Manager_Api\\Controllers\\AuthController.cs",
+              "ViewState": "AgIAAGUAAAAAAAAAAAAYwHkAAABzAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-08-17T02:56:56.7Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "ActivityLogService.cs",
+              "DocumentMoniker": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\Services\\ActivityLogService.cs",
+              "RelativeDocumentMoniker": "Patein_Visit_Manager_Api\\Services\\ActivityLogService.cs",
+              "ToolTip": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\Services\\ActivityLogService.cs",
+              "RelativeToolTip": "Patein_Visit_Manager_Api\\Services\\ActivityLogService.cs",
+              "ViewState": "AgIAACEAAAAAAAAAAAAYwE8AAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-08-17T02:51:47.615Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "launchSettings.json",
+              "DocumentMoniker": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\Properties\\launchSettings.json",
+              "RelativeDocumentMoniker": "Patein_Visit_Manager_Api\\Properties\\launchSettings.json",
+              "ToolTip": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\Properties\\launchSettings.json",
+              "RelativeToolTip": "Patein_Visit_Manager_Api\\Properties\\launchSettings.json",
+              "ViewState": "AgIAAAMAAAAAAAAAAAAAAB0AAAADAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2025-08-16T20:25:59.905Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "VisitsController.cs",
+              "DocumentMoniker": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\Controllers\\VisitsController.cs",
+              "RelativeDocumentMoniker": "Patein_Visit_Manager_Api\\Controllers\\VisitsController.cs",
+              "ToolTip": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\Controllers\\VisitsController.cs",
+              "RelativeToolTip": "Patein_Visit_Manager_Api\\Controllers\\VisitsController.cs",
+              "ViewState": "AgIAAAoAAAAAAAAAAAAAACgAAABYAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-08-16T19:35:04.774Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "DoctorsController.cs",
+              "DocumentMoniker": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\Controllers\\DoctorsController.cs",
+              "RelativeDocumentMoniker": "Patein_Visit_Manager_Api\\Controllers\\DoctorsController.cs",
+              "ToolTip": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\Controllers\\DoctorsController.cs",
+              "RelativeToolTip": "Patein_Visit_Manager_Api\\Controllers\\DoctorsController.cs",
+              "ViewState": "AgIAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-08-16T19:34:32.591Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\appsettings.json",
+              "RelativeDocumentMoniker": "Patein_Visit_Manager_Api\\appsettings.json",
+              "ToolTip": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\appsettings.json",
+              "RelativeToolTip": "Patein_Visit_Manager_Api\\appsettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABMAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2025-08-16T18:47:43.227Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "ActivityRepository.cs",
+              "DocumentMoniker": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\Repositories\\Implementations\\ActivityRepository.cs",
+              "RelativeDocumentMoniker": "Patein_Visit_Manager_Api\\Repositories\\Implementations\\ActivityRepository.cs",
+              "ToolTip": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\Repositories\\Implementations\\ActivityRepository.cs",
+              "RelativeToolTip": "Patein_Visit_Manager_Api\\Repositories\\Implementations\\ActivityRepository.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAsAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-08-16T18:08:28.672Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "Program.cs",
+              "DocumentMoniker": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\Program.cs",
+              "RelativeDocumentMoniker": "Patein_Visit_Manager_Api\\Program.cs",
+              "ToolTip": "D:\\Pateint_Visit_Manager\\Patein_Visit_Manager_Api\\Patein_Visit_Manager_Api\\Program.cs",
+              "RelativeToolTip": "Patein_Visit_Manager_Api\\Program.cs",
+              "ViewState": "AgIAAHIAAAAAAAAAAAAAABMAAAAgAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-08-16T17:35:36.111Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

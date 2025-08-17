@@ -1,0 +1,124 @@
+-- Author: Noman Nawaz Cheema
+-- Date: 2025-08-16
+
+USE [pateint_visit_manager];
+GO
+
+
+
+IF OBJECT_ID('dbo.Users','U') IS NULL
+CREATE TABLE dbo.Users (
+	Id INT IDENTITY(1,1) PRIMARY KEY,
+	Username NVARCHAR(100) NOT NULL UNIQUE,
+	PasswordHash NVARCHAR(200) NOT NULL,
+	Role NVARCHAR(50) NOT NULL
+);
+GO
+
+IF OBJECT_ID('dbo.Patients','U') IS NULL
+CREATE TABLE dbo.Patients (
+	Id INT IDENTITY(1,1) PRIMARY KEY,
+	FirstName NVARCHAR(100) NOT NULL,
+	LastName NVARCHAR(100) NOT NULL,
+	Phone NVARCHAR(50) NULL,
+	Email NVARCHAR(100) NULL
+);
+GO
+
+IF OBJECT_ID('dbo.Doctors','U') IS NULL
+CREATE TABLE dbo.Doctors (
+	Id INT IDENTITY(1,1) PRIMARY KEY,
+	FirstName NVARCHAR(100) NOT NULL,
+	LastName NVARCHAR(100) NOT NULL,
+	Specialty NVARCHAR(100) NULL
+);
+GO
+
+IF OBJECT_ID('dbo.Visits','U') IS NULL
+CREATE TABLE dbo.Visits (
+	Id INT IDENTITY(1,1) PRIMARY KEY,
+	PatientId INT NOT NULL,
+	DoctorId INT NOT NULL,
+	VisitDate DATETIME2 NOT NULL,
+	VisitType NVARCHAR(50) NOT NULL,
+	Notes NVARCHAR(1000) NULL,
+	DurationMinutes INT NOT NULL,
+	CONSTRAINT FK_Visits_Patient FOREIGN KEY (PatientId) REFERENCES dbo.Patients(Id),
+	CONSTRAINT FK_Visits_Doctor FOREIGN KEY (DoctorId) REFERENCES dbo.Doctors(Id)
+);
+GO
+
+
+IF OBJECT_ID('VisitHistory', 'U') IS NULL
+BEGIN
+    CREATE TABLE VisitHistory (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        VisitId INT NOT NULL,
+        Action NVARCHAR(20) NOT NULL,
+        BeforeJson NVARCHAR(MAX) NULL,
+        AfterJson NVARCHAR(MAX) NULL,
+        PerformedBy NVARCHAR(200) NOT NULL,
+        Role NVARCHAR(100) NOT NULL,
+        Timestamp DATETIME2 NOT NULL DEFAULT (SYSUTCDATETIME()),
+        Undone BIT NOT NULL DEFAULT (0)
+    );
+END
+
+IF OBJECT_ID('dbo.Fees','U') IS NULL
+CREATE TABLE dbo.Fees (
+	Id INT IDENTITY(1,1) PRIMARY KEY,
+	VisitType NVARCHAR(50) NOT NULL UNIQUE,
+	Price INT NOT NULL
+);
+GO
+
+IF OBJECT_ID('dbo.ActivityLogs','U') IS NULL
+CREATE TABLE dbo.ActivityLogs (
+	Id INT IDENTITY(1,1) PRIMARY KEY,
+	Action NVARCHAR(50) NOT NULL,
+	Performed BIT NOT NULL,
+	Role NVARCHAR(50) NOT NULL,
+	Timestamp DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+GO
+
+
+
+IF OBJECT_ID('VisitHistory', 'U') IS NULL
+BEGIN
+    CREATE TABLE VisitHistory (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        VisitId INT NOT NULL,
+        Action NVARCHAR(20) NOT NULL,
+        BeforeJson NVARCHAR(MAX) NULL,
+        AfterJson NVARCHAR(MAX) NULL,
+        PerformedBy NVARCHAR(200) NOT NULL,
+        Role NVARCHAR(100) NOT NULL,
+        Timestamp DATETIME2 NOT NULL DEFAULT (SYSUTCDATETIME()),
+        Undone BIT NOT NULL DEFAULT (0)
+    );
+END
+
+IF COL_LENGTH('Visits', 'Fee') IS NULL
+BEGIN
+    ALTER TABLE Visits ADD Fee INT NOT NULL DEFAULT (0);
+END
+
+IF OBJECT_ID('Roles','U') IS NULL
+BEGIN
+    CREATE TABLE Roles (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        Name NVARCHAR(100) NOT NULL UNIQUE
+    );
+END
+
+IF OBJECT_ID('RolePermissions','U') IS NULL
+BEGIN
+    CREATE TABLE RolePermissions (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        RoleId INT NOT NULL,
+        Permission NVARCHAR(200) NOT NULL,
+        CONSTRAINT FK_RolePermissions_Roles FOREIGN KEY (RoleId) REFERENCES Roles(Id)
+    );
+END
+

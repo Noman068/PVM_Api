@@ -1,0 +1,390 @@
+<!-- Author: Noman Nawaz Cheema | Date: 2025-08-16 -->
+<!doctype html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<title>Patients - Patient Visit Manager</title>
+	<link rel="stylesheet" href="/css/site.css" />
+</head>
+<body>
+	<div class="container">
+		<div class="page-header">
+			<h1 class="page-title">Patient Management</h1>
+		</div>
+		
+		<nav class="nav-bar">
+			<div class="nav-links">
+				<a href="/index.html" class="nav-link">Home</a>
+				<a href="/patients.html" class="nav-link active">Patients</a>
+				<a href="/doctors.html" class="nav-link">Doctors</a>
+				<a href="/visits.html" class="nav-link">Visits</a>
+				<a href="/activity.html" class="nav-link">Activity Logs</a>
+				<a href="/register.html" class="nav-link">Admin Panel</a>
+				<a href="#" onclick="logout()" class="nav-link">Logout</a>
+			</div>
+		</nav>
+		
+		<div id="status" class="status-container status-info hidden">
+			<div id="statusText">Loading...</div>
+		</div>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Patient Operations</h2>
+			<div class="form-grid">
+				<button id="load" class="btn btn-primary">Load Patients</button>
+				<button onclick="location.href='/index.html'" class="btn btn-secondary">Back to Home</button>
+			</div>
+		</div>
+		
+		<div class="list-container fade-in">
+			<div class="list-header">Patient List</div>
+			<div id="list"></div>
+		</div>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Add New Patient</h2>
+			<form id="addPatientForm">
+				<div class="form-grid">
+					<input placeholder="First Name" id="firstName" required />
+					<input placeholder="Last Name" id="lastName" required />
+					<input placeholder="Phone" id="phone" />
+					<input placeholder="Email" id="email" type="email" />
+				</div>
+				<button type="submit" class="btn btn-success">Add Patient</button>
+			</form>
+		</div>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Update Patient</h2>
+			<form id="findPatientForm">
+				<div class="form-grid">
+					<input placeholder="Patient Full Name" id="searchPatientName" required />
+				</div>
+				<button type="submit" class="btn btn-secondary">Find Patient</button>
+			</form>
+			<div id="updatePatientDetails" class="hidden mt-3">
+				<form id="updatePatientForm">
+					<div class="form-grid">
+						<input placeholder="First Name" id="updateFirstName" required />
+						<input placeholder="Last Name" id="updateLastName" required />
+						<input placeholder="Phone" id="updatePhone" />
+						<input placeholder="Email" id="updateEmail" type="email" />
+					</div>
+					<button type="submit" class="btn btn-warning">Update Patient</button>
+				</form>
+			</div>
+		</div>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Delete Patient</h2>
+			<form id="deletePatientForm">
+				<div class="form-grid">
+					<input placeholder="Patient Full Name" id="deletePatientName" required />
+				</div>
+				<button type="submit" class="btn btn-danger">Delete Patient</button>
+			</form>
+		</div>
+	</div>
+
+	<script>
+	const list = document.getElementById('list');
+	const status = document.getElementById('status');
+	const statusText = document.getElementById('statusText');
+	const updatePatientDetails = document.getElementById('updatePatientDetails');
+	
+	const authHeaders = () => {
+		const t = localStorage.getItem('token');
+		return t ? { 'Authorization': 'Bearer ' + t } : {};
+	}
+	
+	// Check authentication and permissions
+	(async () => {
+		try {
+			const res = await fetch('/api/auth/permissions', { headers: authHeaders() });
+			const perms = res.ok ? await res.json() : [];
+			
+			// Debug: Log permissions to console
+			console.log('User permissions:', perms);
+			
+			const hasPatientPermission = perms.includes('Patients.Read');
+			console.log('Has Patients.Read permission:', hasPatientPermission);
+			
+			if (!hasPatientPermission) {
+				statusText.textContent = 'Access Denied - Patients.Read permission required';
+				status.className = 'status-container status-error';
+				status.classList.remove('hidden');
+				document.getElementById('load').disabled = true;
+			} else {
+				statusText.textContent = 'Authenticated - Patients.Read permission granted';
+				status.className = 'status-container status-success';
+				status.classList.remove('hidden');
+			}
+		} catch (error) {
+			console.error('Error checking permissions:', error);
+			statusText.textContent = 'Error checking permissions';
+			status.className = 'status-container status-error';
+			status.classList.remove('hidden');
+		}
+	})();
+	
+	document.getElementById('load').onclick = async () => {
+		list.innerHTML = '';
+		const loadBtn = document.getElementById('load');
+		loadBtn.disabled = true;
+		loadBtn.innerHTML = '<span class="spinner"></span> Loading...';
+		
+		try {
+			const res = await fetch('/api/patients', { headers: authHeaders() });
+			if (!res.ok) { 
+				if (res.status === 403) {
+					alert('Access denied - Patients.Read permission required');
+				} else {
+					alert('Error loading patient data');
+				}
+				return; 
+			}
+			const data = await res.json();
+			if (data.length === 0) {
+				const li = document.createElement('li');
+				li.className = 'list-item';
+				li.textContent = 'No patient records found';
+				list.appendChild(li);
+			} else {
+				for (const p of data) {
+					const li = document.createElement('li');
+					li.className = 'list-item';
+					li.innerHTML = `
+						<div class="list-item-content">
+							<strong>${p.id}:</strong> ${p.firstName} ${p.lastName} 
+							${p.phone ? `| Phone: ${p.phone}` : ''} 
+							${p.email ? `| Email: ${p.email}` : ''}
+						</div>
+					`;
+					list.appendChild(li);
+				}
+			}
+		} catch (error) {
+			console.error('Error loading patients:', error);
+			alert('Error loading patient data');
+		} finally {
+			loadBtn.disabled = false;
+			loadBtn.textContent = 'Load Patients';
+		}
+	};
+	
+	// Add Patient Form
+	document.getElementById('addPatientForm').onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = e.target.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Adding...';
+		
+		try {
+			const body = {
+				firstName: document.getElementById('firstName').value,
+				lastName: document.getElementById('lastName').value,
+				phone: document.getElementById('phone').value,
+				email: document.getElementById('email').value
+			};
+			
+			const res = await fetch('/api/patients', { 
+				method: 'POST', 
+				headers: { 'Content-Type': 'application/json', ...authHeaders() }, 
+				body: JSON.stringify(body) 
+			});
+			
+			if (res.ok) {
+				alert('Patient added successfully!');
+				e.target.reset();
+			} else {
+				const text = await res.text();
+				alert('Error: ' + text);
+			}
+		} catch (error) {
+			alert('Error adding patient');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Add Patient';
+		}
+	};
+	
+	// Find Patient Form
+	document.getElementById('findPatientForm').onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = e.target.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Searching...';
+		
+		try {
+			const patientName = document.getElementById('searchPatientName').value.trim();
+			
+			// Validate name (alphabets and spaces only)
+			const nameRegex = /^[a-zA-Z\s]+$/;
+			if (!nameRegex.test(patientName)) {
+				alert('Patient name should contain only alphabets and spaces');
+				document.getElementById('searchPatientName').focus();
+				return;
+			}
+			
+			// Search for patient by name
+			const res = await fetch('/api/patients', { headers: authHeaders() });
+			if (!res.ok) {
+				alert('Error searching for patient');
+				return;
+			}
+			
+			const allPatients = await res.json();
+			const foundPatients = allPatients.filter(p => 
+				`${p.firstName} ${p.lastName}`.toLowerCase() === patientName.toLowerCase()
+			);
+			
+			if (foundPatients.length === 0) {
+				alert('No patient found with that name');
+				updatePatientDetails.classList.add('hidden');
+				return;
+			}
+			
+			if (foundPatients.length > 1) {
+				alert(`Multiple patients found with name "${patientName}". Please be more specific.`);
+				updatePatientDetails.classList.add('hidden');
+				return;
+			}
+			
+			// Fill the update form with patient data
+			const patient = foundPatients[0];
+			document.getElementById('updateFirstName').value = patient.firstName || '';
+			document.getElementById('updateLastName').value = patient.lastName || '';
+			document.getElementById('updatePhone').value = patient.phone || '';
+			document.getElementById('updateEmail').value = patient.email || '';
+			
+			// Store the patient ID for the update operation
+			document.getElementById('updatePatientForm').setAttribute('data-patient-id', patient.id);
+			
+			// Show the update form
+			updatePatientDetails.classList.remove('hidden');
+			
+		} catch (error) {
+			alert('Error searching for patient');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Find Patient';
+		}
+	};
+	
+	// Update Patient Form
+	document.getElementById('updatePatientForm').onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = e.target.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Updating...';
+		
+		try {
+			const patientId = e.target.getAttribute('data-patient-id');
+			if (!patientId) {
+				alert('Please search for a patient first');
+				return;
+			}
+			
+			const body = {
+				firstName: document.getElementById('updateFirstName').value,
+				lastName: document.getElementById('updateLastName').value,
+				phone: document.getElementById('updatePhone').value,
+				email: document.getElementById('updateEmail').value
+			};
+			
+			const res = await fetch(`/api/patients/${patientId}`, { 
+				method: 'PUT', 
+				headers: { 'Content-Type': 'application/json', ...authHeaders() }, 
+				body: JSON.stringify(body) 
+			});
+			
+			if (res.ok) {
+				alert('Patient updated successfully!');
+				e.target.reset();
+				updatePatientDetails.classList.add('hidden');
+				document.getElementById('findPatientForm').reset();
+			} else {
+				const text = await res.text();
+				alert('Error: ' + text);
+			}
+		} catch (error) {
+			alert('Error updating patient');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Update Patient';
+		}
+	};
+	
+	// Delete Patient Form
+	document.getElementById('deletePatientForm').onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = e.target.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Deleting...';
+		
+		try {
+			const patientName = document.getElementById('deletePatientName').value.trim();
+			
+			// Validate name (alphabets and spaces only)
+			const nameRegex = /^[a-zA-Z\s]+$/;
+			if (!nameRegex.test(patientName)) {
+				alert('Patient name should contain only alphabets and spaces');
+				document.getElementById('deletePatientName').focus();
+				return;
+			}
+			
+			if (!confirm(`Are you sure you want to delete patient "${patientName}"? This action cannot be undone.`)) {
+				return;
+			}
+			
+			// Search for patient by name
+			const res = await fetch('/api/patients', { headers: authHeaders() });
+			if (!res.ok) {
+				alert('Error searching for patient');
+				return;
+			}
+			
+			const allPatients = await res.json();
+			const foundPatients = allPatients.filter(p => 
+				`${p.firstName} ${p.lastName}`.toLowerCase() === patientName.toLowerCase()
+			);
+			
+			if (foundPatients.length === 0) {
+				alert('No patient found with that name');
+				return;
+			}
+			
+			if (foundPatients.length > 1) {
+				alert(`Multiple patients found with name "${patientName}". Please be more specific.`);
+				return;
+			}
+			
+			// Delete the patient using cascade delete
+			const deleteRes = await fetch(`/api/patients/delete-by-name?patientFullName=${encodeURIComponent(patientName)}`, { 
+				method: 'DELETE', 
+				headers: authHeaders() 
+			});
+			
+			if (deleteRes.ok) {
+				alert('Patient deleted successfully!');
+				e.target.reset();
+			} else {
+				const text = await deleteRes.text();
+				alert('Error: ' + text);
+			}
+		} catch (error) {
+			alert('Error deleting patient');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Delete Patient';
+		}
+	};
+	
+	function logout() {
+		localStorage.removeItem('token');
+		location.href = '/login.html';
+	}
+	</script>
+</body>
+</html>
+

@@ -1,0 +1,809 @@
+<!-- Author: Noman Nawaz Cheema | Date: 2025-08-16 -->
+<!doctype html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<title>Visits - Patient Visit Manager</title>
+	<link rel="stylesheet" href="/css/site.css" />
+</head>
+<body>
+	<div class="container">
+		<div class="page-header">
+			<h1 class="page-title">Visit Management</h1>
+		</div>
+		
+		<nav class="nav-bar">
+			<div class="nav-links">
+				<a href="/index.html" class="nav-link">Home</a>
+				<a href="/patients.html" class="nav-link">Patients</a>
+				<a href="/doctors.html" class="nav-link">Doctors</a>
+				<a href="/visits.html" class="nav-link active">Visits</a>
+				<a href="/activity.html" class="nav-link">Activity Logs</a>
+				<a href="/register.html" class="nav-link">Admin Panel</a>
+				<a href="#" onclick="logout()" class="nav-link">Logout</a>
+			</div>
+		</nav>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Create New Visit</h2>
+	<form id="createForm">
+				<div class="form-section">
+					<h3>Patient Information</h3>
+					<div class="form-grid">
+						<input placeholder="Patient Full Name" id="pfn" required />
+						<input placeholder="Patient Phone" id="pph" />
+						<input placeholder="Patient Email" id="pem" type="email" />
+					</div>
+				</div>
+				
+				<div class="form-section">
+					<h3>Doctor Information</h3>
+					<div class="form-grid">
+						<input placeholder="Doctor Full Name" id="dfn" required />
+						<input placeholder="Doctor Specialty" id="dsp" />
+					</div>
+				</div>
+				
+				<div class="form-section">
+					<h3>Visit Details</h3>
+					<div class="form-grid">
+						<input type="datetime-local" id="vd" required />
+						<select id="vt" required>
+							<option value="">Select Visit Type</option>
+						</select>
+						<input placeholder="Duration (minutes)" id="dm" type="number" min="1" max="480" required />
+		<input placeholder="Notes" id="nt" />
+					</div>
+				</div>
+				
+				<button type="submit" class="btn btn-success">Create Visit</button>
+			</form>
+		</div>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Update Visit</h2>
+			<form id="findVisitForm">
+				<div class="form-grid">
+					<input placeholder="Patient Full Name" id="searchPatientName" required />
+				</div>
+				<button type="submit" class="btn btn-secondary">Find Visit</button>
+			</form>
+			<div id="updateVisitDetails" class="hidden mt-3">
+				<form id="updateVisitForm">
+					<div class="form-grid">
+						<input type="datetime-local" id="uvd" required />
+						<select id="uvt" required>
+							<option value="">Select Visit Type</option>
+						</select>
+						<input placeholder="Duration (minutes)" id="udm" type="number" min="1" max="480" required />
+						<input placeholder="Notes" id="unt" />
+					</div>
+					<button type="submit" class="btn btn-warning">Update Visit</button>
+				</form>
+			</div>
+		</div>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Delete Visit</h2>
+			<form id="deleteVisitForm">
+				<div class="form-grid">
+					<input placeholder="Patient Full Name" id="deletePatientName" required />
+				</div>
+				<button type="submit" class="btn btn-danger">Delete Visit</button>
+			</form>
+		</div>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Search Visits</h2>
+			<form id="searchForm">
+				<div class="form-grid">
+					<select id="searchCriteria" required>
+						<option value="">Select Search Criteria</option>
+						<option value="patient">Patient Full Name</option>
+						<option value="doctor">Doctor Full Name</option>
+						<option value="visitType">Visit Type</option>
+						<option value="dateRange">Date Range</option>
+					</select>
+				</div>
+				
+				<!-- Patient Name Search -->
+				<div id="patientSearch" class="search-option hidden">
+					<div class="form-grid">
+						<input placeholder="Patient Full Name" id="spatientName" />
+					</div>
+				</div>
+				
+				<!-- Doctor Name Search -->
+				<div id="doctorSearch" class="search-option hidden">
+					<div class="form-grid">
+						<input placeholder="Doctor Full Name" id="sdoctorName" />
+					</div>
+				</div>
+				
+				<!-- Visit Type Search -->
+				<div id="visitTypeSearch" class="search-option hidden">
+					<div class="form-grid">
+						<select id="svt">
+							<option value="">Select Visit Type</option>
+						</select>
+					</div>
+				</div>
+				
+				<!-- Date Range Search -->
+				<div id="dateRangeSearch" class="search-option hidden">
+					<div class="form-grid">
+						<input type="date" id="startDate" placeholder="Start Date" />
+						<input type="date" id="endDate" placeholder="End Date" />
+					</div>
+				</div>
+				
+				<button type="submit" class="btn btn-primary">Search</button>
+			</form>
+		</div>
+		
+		<div class="form-container fade-in">
+			<h2 class="card-header">Calculate Fee</h2>
+			<form id="calcFeeForm">
+				<div class="form-grid">
+					<input placeholder="Patient Full Name" id="cfPatientName" required />
+				</div>
+				<button type="submit" class="btn btn-primary">Calculate Fee</button>
+	</form>
+			<div id="feeResult" class="mt-2"></div>
+		</div>
+		
+		<div class="form-container fade-in" id="adminControls" style="display: none;">
+			<h2 class="card-header">Admin Controls</h2>
+			<div class="form-grid">
+				<button type="button" class="btn btn-warning" onclick="undoLast()">Undo Last Action</button>
+				<button type="button" class="btn btn-info" onclick="redoLast()">Redo Last Action</button>
+			</div>
+		</div>
+		
+		<div class="list-container fade-in">
+			<div class="list-header">Visit Results</div>
+			<div id="list"></div>
+		</div>
+	</div>
+
+	<script>
+	const list = document.getElementById('list');
+	const feeResult = document.getElementById('feeResult');
+	const updateVisitDetails = document.getElementById('updateVisitDetails');
+	
+	const authHeaders = () => {
+		const t = localStorage.getItem('token');
+		return t ? { 'Authorization': 'Bearer ' + t } : {};
+	}
+	
+	// Populate visit type dropdowns
+	async function populateVisitTypeDropdowns() {
+		try {
+			const res = await fetch('/api/fees', { headers: authHeaders() });
+			if (res.ok) {
+				const fees = await res.json();
+				const dropdowns = ['vt', 'uvt', 'svt', 'cvt'];
+				
+				dropdowns.forEach(dropdownId => {
+					const dropdown = document.getElementById(dropdownId);
+					if (dropdown) {
+						dropdown.innerHTML = '<option value="">Select Visit Type</option>';
+						fees.forEach(fee => {
+							const option = document.createElement('option');
+							option.value = fee.visitType;
+							option.textContent = `${fee.visitType} ($${fee.price})`;
+							dropdown.appendChild(option);
+						});
+					}
+				});
+			}
+		} catch (error) {
+			console.error('Error loading visit types:', error);
+		}
+	}
+	
+	// Load visit types on page load
+	populateVisitTypeDropdowns();
+	
+	// Check if user is admin and show admin controls
+	(async () => {
+		try {
+			const res = await fetch('/api/auth/permissions', { headers: authHeaders() });
+			const perms = res.ok ? await res.json() : [];
+			const isAdmin = perms.includes('Admin') || perms.includes('admin');
+			
+			if (isAdmin) {
+				document.getElementById('adminControls').style.display = 'block';
+			}
+		} catch (error) {
+			console.error('Error checking admin permissions:', error);
+		}
+	})();
+	
+	// Handle dynamic search form
+	document.getElementById('searchCriteria').addEventListener('change', function() {
+		// Hide all search options
+		document.querySelectorAll('.search-option').forEach(option => {
+			option.classList.add('hidden');
+		});
+		
+		// Show selected search option
+		const selectedCriteria = this.value;
+		if (selectedCriteria) {
+			const searchOption = document.getElementById(selectedCriteria + 'Search');
+			if (searchOption) {
+				searchOption.classList.remove('hidden');
+			}
+		}
+	});
+	
+	// Create Visit Form
+	document.getElementById('createForm').onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = e.target.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Creating...';
+		
+		try {
+			// Client-side validation
+			const patientName = document.getElementById('pfn').value.trim();
+			const doctorName = document.getElementById('dfn').value.trim();
+			const visitDate = document.getElementById('vd').value;
+			const visitType = document.getElementById('vt').value;
+			const duration = document.getElementById('dm').value;
+			
+			// Validate names (alphabets and spaces only)
+			const nameRegex = /^[a-zA-Z\s]+$/;
+			if (!nameRegex.test(patientName)) {
+				alert('Patient name should contain only alphabets and spaces');
+				document.getElementById('pfn').focus();
+				return;
+			}
+			if (!nameRegex.test(doctorName)) {
+				alert('Doctor name should contain only alphabets and spaces');
+				document.getElementById('dfn').focus();
+				return;
+			}
+			
+			// Validate duration
+			if (!/^\d+$/.test(duration) || duration < 1 || duration > 480) {
+				alert('Duration should be a number between 1 and 480 minutes');
+				document.getElementById('dm').focus();
+				return;
+			}
+			
+			// Validate date range
+			const visitDateTime = new Date(visitDate);
+			const minDate = new Date('2010-01-01');
+			const maxDate = new Date('2026-12-31');
+			if (visitDateTime < minDate || visitDateTime > maxDate) {
+				alert('Visit date should be between 2010 and 2026');
+				document.getElementById('vd').focus();
+				return;
+			}
+			
+			// Check for doctor existence
+			const doctorSearchRes = await fetch(`/api/doctors/search?firstName=${doctorName.split(' ')[0]}&lastName=${doctorName.split(' ').slice(1).join(' ')}`, { headers: authHeaders() });
+			const existingDoctors = doctorSearchRes.ok ? await doctorSearchRes.json() : [];
+			
+			if (existingDoctors.length === 0) {
+				if (!confirm(`Doctor "${doctorName}" not found. Do you want to create this doctor?`)) {
+					alert('Please enter a correct doctor name');
+					return;
+				}
+			}
+			
+			const body = {
+				patientFirstName: patientName.split(' ')[0],
+				patientLastName: patientName.split(' ').slice(1).join(' '),
+				patientPhone: document.getElementById('pph').value,
+				patientEmail: document.getElementById('pem').value,
+				doctorFirstName: doctorName.split(' ')[0],
+				doctorLastName: doctorName.split(' ').slice(1).join(' '),
+				doctorSpecialty: document.getElementById('dsp').value,
+				visitDate: visitDate,
+				visitType: visitType,
+				durationMinutes: parseInt(duration, 10),
+				notes: document.getElementById('nt').value
+			};
+			
+			const res = await fetch('/api/visits/create-by-names', { 
+				method: 'POST', 
+				headers: { 'Content-Type': 'application/json', ...authHeaders() }, 
+				body: JSON.stringify(body) 
+			});
+			
+			if (res.ok) {
+		const data = await res.json();
+				alert(`Visit created successfully!\nVisit ID: ${data.visitId}\nPatient ID: ${data.patientId}\nDoctor ID: ${data.doctorId}`);
+				e.target.reset();
+			} else {
+				const text = await res.text();
+				alert('Error: ' + text);
+			}
+		} catch (error) {
+			alert('Error creating visit');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Create Visit';
+		}
+	};
+	
+	// Find Visit Form
+	document.getElementById('findVisitForm').onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = e.target.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Searching...';
+		
+		try {
+			const patientName = document.getElementById('searchPatientName').value.trim();
+			
+			// Validate name
+			const nameRegex = /^[a-zA-Z\s]+$/;
+			if (!nameRegex.test(patientName)) {
+				alert('Patient name should contain only alphabets and spaces');
+				document.getElementById('searchPatientName').focus();
+				return;
+			}
+			
+			// Search for visits by patient name
+			const res = await fetch(`/api/visits/by-patient/${encodeURIComponent(patientName)}`, { headers: authHeaders() });
+			
+			if (res.ok) {
+				const visits = await res.json();
+				
+				if (visits.length === 0) {
+					alert('No visits found for this patient');
+					updateVisitDetails.classList.add('hidden');
+					return;
+				}
+				
+				if (visits.length > 1) {
+					alert(`Multiple visits found for "${patientName}". Please be more specific.`);
+					updateVisitDetails.classList.add('hidden');
+					return;
+				}
+				
+				// Fill the update form with visit data
+				const visit = visits[0];
+				document.getElementById('uvd').value = visit.visitDate.substring(0, 16); // Format for datetime-local
+				document.getElementById('uvt').value = visit.visitType || '';
+				document.getElementById('udm').value = visit.durationMinutes || '';
+				document.getElementById('unt').value = visit.notes || '';
+				
+				// Store the visit ID for the update operation
+				document.getElementById('updateVisitForm').setAttribute('data-visit-id', visit.id);
+				
+				// Show the update form
+				updateVisitDetails.classList.remove('hidden');
+				
+			} else {
+				const text = await res.text();
+				alert('Error: ' + text);
+			}
+		} catch (error) {
+			alert('Error searching for visit');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Find Visit';
+		}
+	};
+	
+	// Update Visit Form
+	document.getElementById('updateVisitForm').onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = e.target.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Updating...';
+		
+		try {
+			const visitId = e.target.getAttribute('data-visit-id');
+			if (!visitId) {
+				alert('Please search for a visit first');
+				return;
+			}
+			
+			const visitDate = document.getElementById('uvd').value;
+			const visitType = document.getElementById('uvt').value;
+			const duration = document.getElementById('udm').value;
+			
+			// Validate duration
+			if (!/^\d+$/.test(duration) || duration < 1 || duration > 480) {
+				alert('Duration should be a number between 1 and 480 minutes');
+				document.getElementById('udm').focus();
+				return;
+			}
+			
+			// Validate date range
+			const visitDateTime = new Date(visitDate);
+			const minDate = new Date('2010-01-01');
+			const maxDate = new Date('2026-12-31');
+			if (visitDateTime < minDate || visitDateTime > maxDate) {
+				alert('Visit date should be between 2010 and 2026');
+				document.getElementById('uvd').focus();
+				return;
+			}
+			
+			const body = {
+				visitDate: visitDate,
+				visitType: visitType,
+				durationMinutes: parseInt(duration, 10),
+				notes: document.getElementById('unt').value
+			};
+			
+			const res = await fetch(`/api/visits/${visitId}`, { 
+				method: 'PUT', 
+				headers: { 'Content-Type': 'application/json', ...authHeaders() }, 
+				body: JSON.stringify(body) 
+			});
+			
+			if (res.ok) {
+				alert('Visit updated successfully!');
+				e.target.reset();
+				updateVisitDetails.classList.add('hidden');
+				document.getElementById('findVisitForm').reset();
+			} else {
+				const text = await res.text();
+				alert('Error: ' + text);
+			}
+		} catch (error) {
+			alert('Error updating visit');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Update Visit';
+		}
+	};
+	
+	// Delete Visit Form
+	document.getElementById('deleteVisitForm').onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = e.target.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Deleting...';
+		
+		try {
+			const patientName = document.getElementById('deletePatientName').value.trim();
+			
+			// Validate name
+			const nameRegex = /^[a-zA-Z\s]+$/;
+			if (!nameRegex.test(patientName)) {
+				alert('Patient name should contain only alphabets and spaces');
+				document.getElementById('deletePatientName').focus();
+				return;
+			}
+			
+			if (!confirm(`Are you sure you want to delete visit for "${patientName}"?`)) {
+				return;
+			}
+			
+			// Search for visits by patient name
+			const res = await fetch(`/api/visits/by-patient/${encodeURIComponent(patientName)}`, { headers: authHeaders() });
+			
+			if (res.ok) {
+				const visits = await res.json();
+				
+				if (visits.length === 0) {
+					alert('No visits found for this patient');
+					return;
+				}
+				
+				if (visits.length > 1) {
+					alert(`Multiple visits found for "${patientName}". Please be more specific.`);
+					return;
+				}
+				
+				// Delete the visit
+				const visitId = visits[0].id;
+				const deleteRes = await fetch(`/api/visits/${visitId}`, { 
+					method: 'DELETE', 
+					headers: authHeaders() 
+				});
+				
+				if (deleteRes.ok) {
+					alert('Visit deleted successfully!');
+					e.target.reset();
+				} else {
+					const text = await deleteRes.text();
+					alert('Error: ' + text);
+				}
+			} else {
+				const text = await res.text();
+				alert('Error: ' + text);
+			}
+		} catch (error) {
+			alert('Error deleting visit');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Delete Visit';
+		}
+	};
+	
+	// Search Form
+	document.getElementById('searchForm').onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = e.target.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Searching...';
+		
+		try {
+			const criteria = document.getElementById('searchCriteria').value;
+			
+			if (!criteria) {
+				alert('Please select a search criteria');
+				return;
+			}
+			
+			let params = new URLSearchParams();
+			let searchValue = '';
+			
+			// Get search value based on criteria
+			if (criteria === 'patient') {
+				searchValue = document.getElementById('spatientName').value.trim();
+				if (!searchValue) {
+					alert('Please enter a patient name');
+					document.getElementById('spatientName').focus();
+					return;
+				}
+				// Validate name format
+				const nameRegex = /^[a-zA-Z\s]+$/;
+				if (!nameRegex.test(searchValue)) {
+					alert('Patient name should contain only alphabets and spaces');
+					document.getElementById('spatientName').focus();
+					return;
+				}
+				params.append('patientFullName', searchValue);
+				
+			} else if (criteria === 'doctor') {
+				searchValue = document.getElementById('sdoctorName').value.trim();
+				if (!searchValue) {
+					alert('Please enter a doctor name');
+					document.getElementById('sdoctorName').focus();
+					return;
+				}
+				// Validate name format
+				const nameRegex = /^[a-zA-Z\s]+$/;
+				if (!nameRegex.test(searchValue)) {
+					alert('Doctor name should contain only alphabets and spaces');
+					document.getElementById('sdoctorName').focus();
+					return;
+				}
+				params.append('doctorFullName', searchValue);
+				
+			} else if (criteria === 'visitType') {
+				searchValue = document.getElementById('svt').value;
+				if (!searchValue) {
+					alert('Please select a visit type');
+					document.getElementById('svt').focus();
+					return;
+				}
+				params.append('visitType', searchValue);
+				
+			} else if (criteria === 'dateRange') {
+				const startDate = document.getElementById('startDate').value;
+				const endDate = document.getElementById('endDate').value;
+				
+				if (!startDate && !endDate) {
+					alert('Please enter at least a start date or end date');
+					return;
+				}
+				
+				if (startDate && endDate && startDate > endDate) {
+					alert('Start date cannot be after end date');
+					return;
+				}
+				
+				if (startDate) params.append('startDate', startDate);
+				if (endDate) params.append('endDate', endDate);
+			}
+			
+			// Perform search based on criteria
+			let res;
+			if (criteria === 'patient') {
+				res = await fetch(`/api/visits/by-patient/${encodeURIComponent(searchValue)}`, { headers: authHeaders() });
+			} else if (criteria === 'doctor') {
+				res = await fetch(`/api/visits/by-doctor-name?${params.toString()}`, { headers: authHeaders() });
+			} else {
+				res = await fetch(`/api/visits/search?${params.toString()}`, { headers: authHeaders() });
+			}
+			
+			if (res.ok) {
+		const data = await res.json();
+				console.log('Search API response:', data);
+				console.log('Number of visits returned:', data.length);
+				
+				// Debug: Check for duplicates
+				const visitIds = data.map(v => v.id);
+				const uniqueIds = [...new Set(visitIds)];
+				console.log('Visit IDs:', visitIds);
+				console.log('Unique IDs:', uniqueIds);
+				console.log('Duplicates detected:', visitIds.length !== uniqueIds.length);
+				
+				if (visitIds.length !== uniqueIds.length) {
+					console.log('DUPLICATE RECORDS FOUND!');
+					data.forEach((visit, index) => {
+						console.log(`Visit ${index}: ID=${visit.id}, Date=${visit.visitDate}, Type=${visit.visitType}`);
+					});
+				}
+				
+				displayVisits(data);
+			} else {
+				const text = await res.text();
+				alert('Error: ' + text);
+			}
+		} catch (error) {
+			alert('Error searching visits');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Search';
+		}
+	};
+	
+	// Calculate Fee Form
+	document.getElementById('calcFeeForm').onsubmit = async (e) => {
+		e.preventDefault();
+		const submitBtn = e.target.querySelector('button[type="submit"]');
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner"></span> Calculating...';
+		
+		try {
+			const patientName = document.getElementById('cfPatientName').value.trim();
+			
+			// Validate name
+			const nameRegex = /^[a-zA-Z\s]+$/;
+			if (!nameRegex.test(patientName)) {
+				alert('Patient name should contain only alphabets and spaces');
+				document.getElementById('cfPatientName').focus();
+				return;
+			}
+			
+			// First, find the patient's visits
+			const visitRes = await fetch(`/api/visits/by-patient/${encodeURIComponent(patientName)}`, { headers: authHeaders() });
+			
+			if (!visitRes.ok) {
+				const text = await visitRes.text();
+				alert('Error finding patient visits: ' + text);
+				return;
+			}
+			
+			const visits = await visitRes.json();
+			console.log('Fee calculation API response:', visits);
+			console.log('Number of visits for fee calculation:', visits.length);
+			
+			if (visits.length === 0) {
+				alert(`No visits found for patient "${patientName}"`);
+				feeResult.innerHTML = '';
+				return;
+			}
+			
+			// Calculate fee for each visit
+			let totalFee = 0;
+			let feeDetails = [];
+			
+			for (const visit of visits) {
+				if (visit.visitType && visit.durationMinutes) {
+					// Get the base fee for this visit type
+					const feeRes = await fetch(`/api/fees/${encodeURIComponent(visit.visitType)}`, { headers: authHeaders() });
+					
+					if (feeRes.ok) {
+						const feeData = await feeRes.json();
+						const baseFee = feeData.price;
+						const visitFee = baseFee * visit.durationMinutes;
+						totalFee += visitFee;
+						
+						feeDetails.push({
+							visitDate: new Date(visit.visitDate).toLocaleDateString(),
+							visitType: visit.visitType,
+							duration: visit.durationMinutes,
+							baseFee: baseFee,
+							visitFee: visitFee
+						});
+					}
+				}
+			}
+			
+			console.log(`Fee calculation - Visits processed: ${feeDetails.length}`);
+			
+			// Log the fee calculation activity
+			try {
+				const logRes = await fetch(`/api/visits/calculate-fee?patientFullName=${encodeURIComponent(patientName)}`, {
+					method: 'POST',
+					headers: authHeaders()
+				});
+				if (logRes.ok) {
+					console.log('Fee calculation activity logged successfully');
+				}
+			} catch (error) {
+				console.error('Error logging fee calculation activity:', error);
+			}
+			
+			// Display results
+			if (feeDetails.length > 0) {
+				let resultHTML = `<div class="status-container status-success">
+					<strong>Total Fee for ${patientName}: PKR ${totalFee}</strong><br><br>
+					<strong>Fee Breakdown:</strong><br>`;
+				
+				feeDetails.forEach(detail => {
+					resultHTML += `• ${detail.visitDate} - ${detail.visitType} (${detail.duration} min): PKR ${detail.baseFee} × ${detail.duration} = PKR ${detail.visitFee}<br>`;
+				});
+				
+				resultHTML += '</div>';
+				feeResult.innerHTML = resultHTML;
+			} else {
+				feeResult.innerHTML = `<div class="status-container status-warning">No fee information available for visits of patient "${patientName}"</div>`;
+			}
+			
+		} catch (error) {
+			alert('Error calculating fee');
+			feeResult.innerHTML = '';
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Calculate Fee';
+		}
+	};
+	
+	function displayVisits(visits) {
+		list.innerHTML = '';
+		if (visits.length === 0) {
+			const li = document.createElement('li');
+			li.className = 'list-item';
+			li.textContent = 'No visits found';
+			list.appendChild(li);
+		} else {
+			for (const v of visits) {
+			const li = document.createElement('li');
+				li.className = 'list-item';
+				li.innerHTML = `
+					<div class="list-item-content">
+						<strong>${v.id}:</strong> Patient ${v.patientId} | Doctor ${v.doctorId} | 
+						${new Date(v.visitDate).toLocaleString()} | ${v.visitType} | ${v.durationMinutes} min
+						${v.notes ? `| Notes: ${v.notes}` : ''}
+					</div>
+				`;
+			list.appendChild(li);
+		}
+		}
+	}
+	
+	function logout() {
+		localStorage.removeItem('token');
+		location.href = '/login.html';
+	}
+	
+	// Admin functions for undo/redo
+	async function undoLast() {
+		try {
+			const res = await fetch('/api/visits/undo-last', {
+				method: 'POST',
+				headers: authHeaders()
+			});
+			
+			if (res.ok) {
+				alert('Last action undone successfully!');
+			} else {
+				alert('No action to undo or error occurred');
+			}
+		} catch (error) {
+			alert('Error undoing last action');
+		}
+	}
+	
+	async function redoLast() {
+		try {
+			const res = await fetch('/api/visits/redo-last', {
+				method: 'POST',
+				headers: authHeaders()
+			});
+			
+			if (res.ok) {
+				alert('Last action redone successfully!');
+			} else {
+				alert('No action to redo or error occurred');
+			}
+		} catch (error) {
+			alert('Error redoing last action');
+		}
+	}
+	</script>
+</body>
+</html>
