@@ -11,8 +11,10 @@ namespace Patein_Visit_Manager_Api.Repositories.Interfaces
 	{
 		Task<IEnumerable<Doctor>> GetAllAsync();
 		Task<Doctor> GetByIdAsync(int id);
-		Task<int> CreateAsync(Doctor doctor);
-		Task<bool> UpdateAsync(Doctor doctor);
-		Task<bool> DeleteAsync(int id);
+		Task<int> CreateAsync(Doctor doctor, string performedBy = null, string role = null);
+		Task<bool> UpdateAsync(Doctor doctor, string performedBy = null, string role = null);
+		Task<bool> DeleteAsync(int id, string performedBy = null, string role = null);
+		Task<bool> UndoAsync(int id);
+		Task<bool> RedoAsync(int id);
 	}
 }

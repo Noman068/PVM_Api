@@ -10,6 +10,11 @@ CREATE PROCEDURE dbo.Activity_GetAll
 AS
 BEGIN
 	SET NOCOUNT ON;
-	SELECT Id, Action, Performed, Role, Timestamp FROM dbo.ActivityLogs ORDER BY Timestamp DESC;
+	SELECT Id, Action, Performed, Role, Timestamp, Details, UserId FROM dbo.ActivityLogs ORDER BY Timestamp DESC;
 END
 GO
+
+
+
+
+

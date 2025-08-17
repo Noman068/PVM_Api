@@ -190,23 +190,22 @@
   },
   {
     "ContainingType": "Patein_Visit_Manager_Api.Controllers.DoctorsController",
-    "Method": "Search",
-    "RelativePath": "api/Doctors/search",
-    "HttpMethod": "GET",
+    "Method": "RedoLast",
+    "RelativePath": "api/Doctors/redo-last",
+    "HttpMethod": "POST",
     "IsController": true,
     "Order": 0,
-    "Parameters": [
-      {
-        "Name": "firstName",
-        "Type": "System.String",
-        "IsRequired": false
-      },
-      {
-        "Name": "lastName",
-        "Type": "System.String",
-        "IsRequired": false
-      }
-    ],
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Patein_Visit_Manager_Api.Controllers.DoctorsController",
+    "Method": "UndoLast",
+    "RelativePath": "api/Doctors/undo-last",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
     "ReturnTypes": []
   },
   {
@@ -341,6 +340,26 @@
     "ReturnTypes": []
   },
   {
+    "ContainingType": "Patein_Visit_Manager_Api.Controllers.PatientsController",
+    "Method": "RedoLast",
+    "RelativePath": "api/Patients/redo-last",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Patein_Visit_Manager_Api.Controllers.PatientsController",
+    "Method": "UndoLast",
+    "RelativePath": "api/Patients/undo-last",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "Patein_Visit_Manager_Api.Controllers.VisitsController",
     "Method": "GetAll",
     "RelativePath": "api/Visits",
@@ -435,6 +454,27 @@
       {
         "Name": "id",
         "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Patein_Visit_Manager_Api.Controllers.VisitsController",
+    "Method": "UpdateDetails",
+    "RelativePath": "api/Visits/{id}/details",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      },
+      {
+        "Name": "req",
+        "Type": "Patein_Visit_Manager_Api.Models.DTOs.VisitUpdateDetailsRequest",
         "IsRequired": true
       }
     ],

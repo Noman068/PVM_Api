@@ -20,6 +20,10 @@
 				<a href="/visits.html" class="nav-link">Visits</a>
 				<a href="/activity.html" class="nav-link active">Activity Logs</a>
 				<a href="/register.html" class="nav-link">Admin Panel</a>
+				<div id="adminNavControls" style="display: none; margin-left: 1rem;">
+					<button type="button" class="btn btn-warning btn-sm" onclick="undoLast()" title="Undo Last Action">↶ Undo</button>
+					<button type="button" class="btn btn-info btn-sm" onclick="redoLast()" title="Redo Last Action">↷ Redo</button>
+				</div>
 				<a href="#" onclick="logout()" class="nav-link">Logout</a>
 			</div>
 		</nav>
@@ -27,7 +31,8 @@
 		<div class="form-container fade-in">
 			<h2 class="card-header">Activity Operations</h2>
 			<div class="form-grid">
-				<button id="load" class="btn btn-primary">Load Activity</button>
+				<button id="load" class="btn btn-primary">Load Recent Activity</button>
+				<button id="showAll" class="btn btn-secondary" style="display: none;">Show All Logs</button>
 				<button onclick="location.href='/index.html'" class="btn btn-secondary">Back to Home</button>
 			</div>
 		</div>
@@ -40,6 +45,8 @@
 
 	<script>
 	const list = document.getElementById('list');
+	let allActivityData = []; // Store all activity data
+	let showingAll = false; // Track if showing all logs
 	
 	const authHeaders = () => {
 		const t = localStorage.getItem('token');
@@ -60,6 +67,15 @@
 			
 			console.log('Has Activity.Read permission:', hasActivityPermission);
 			
+			// Check if user is admin and show admin controls
+			const isAdmin = perms.includes('Admin') || perms.includes('admin');
+			if (isAdmin) {
+				const adminNavControls = document.getElementById('adminNavControls');
+				if (adminNavControls) {
+					adminNavControls.style.display = 'inline-block';
+				}
+			}
+			
 			if (!hasActivityPermission) {
 				list.innerHTML = '';
 				const li = document.createElement('li');
@@ -73,11 +89,83 @@
 		}
 	})();
 	
-	document.getElementById('load').onclick = async () => {
+	// Function to format date and time properly
+	function formatDateTime(timestampString) {
+		try {
+			const date = new Date(timestampString);
+			if (isNaN(date.getTime())) {
+				return timestampString; // Return original if invalid
+			}
+			
+			// Format: YYYY-MM-DD HH:MM:SS
+			const year = date.getFullYear();
+			const month = String(date.getMonth() + 1).padStart(2, '0');
+			const day = String(date.getDate()).padStart(2, '0');
+			const hours = String(date.getHours()).padStart(2, '0');
+			const minutes = String(date.getMinutes()).padStart(2, '0');
+			const seconds = String(date.getSeconds()).padStart(2, '0');
+			
+			return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+		} catch (error) {
+			console.error('Error formatting date:', error);
+			return timestampString;
+		}
+	}
+	
+	// Function to display activity logs
+	function displayActivityLogs(data, showAll = false) {
 		list.innerHTML = '';
+		
+		if (data.length === 0) {
+			const li = document.createElement('li');
+			li.className = 'list-item';
+			li.textContent = 'No activity records found';
+			list.appendChild(li);
+			return;
+		}
+		
+		// Show only recent 10 if not showing all
+		const displayData = showAll ? data : data.slice(0, 10);
+		
+		for (const a of displayData) {
+			const li = document.createElement('li');
+			li.className = 'list-item';
+			li.innerHTML = `
+				<div class="list-item-content">
+					<strong>${a.id}:</strong> [${formatDateTime(a.timestamp)}] ${a.role} - ${a.action} - 
+					<span style="color: ${a.performed ? 'var(--success-color)' : 'var(--error-color)'}">
+						${a.performed ? 'OK' : 'FAIL'}
+					</span>
+					${a.details ? `<br><small><strong>Details:</strong> ${a.details}</small>` : ''}
+					${a.userId ? `<br><small><strong>User:</strong> ${a.userId}</small>` : ''}
+				</div>
+			`;
+			list.appendChild(li);
+		}
+		
+		// Show summary if not displaying all
+		if (!showAll && data.length > 10) {
+			const summaryLi = document.createElement('li');
+			summaryLi.className = 'list-item';
+			summaryLi.style.backgroundColor = 'var(--gray-50)';
+			summaryLi.style.fontStyle = 'italic';
+			summaryLi.innerHTML = `
+				<div class="list-item-content">
+					<strong>Showing 10 most recent logs out of ${data.length} total logs.</strong>
+					<br><small>Click "Show All Logs" to view complete history.</small>
+				</div>
+			`;
+			list.appendChild(summaryLi);
+		}
+	}
+	
+	document.getElementById('load').onclick = async () => {
 		const loadBtn = document.getElementById('load');
+		const showAllBtn = document.getElementById('showAll');
+		
 		loadBtn.disabled = true;
 		loadBtn.innerHTML = '<span class="spinner"></span> Loading...';
+		showAllBtn.style.display = 'none';
 		
 		try {
 			const res = await fetch('/api/activity', { headers: authHeaders() });
@@ -89,41 +177,83 @@
 				}
 				return; 
 			}
-			const data = await res.json();
-			if (data.length === 0) {
-				const li = document.createElement('li');
-				li.className = 'list-item';
-				li.textContent = 'No activity records found';
-				list.appendChild(li);
-			} else {
-				for (const a of data) {
-					const li = document.createElement('li');
-					li.className = 'list-item';
-					li.innerHTML = `
-						<div class="list-item-content">
-							<strong>${a.id}:</strong> [${a.timestamp}] ${a.role} - ${a.action} - 
-							<span style="color: ${a.performed ? 'var(--success-color)' : 'var(--error-color)'}">
-								${a.performed ? 'OK' : 'FAIL'}
-							</span>
-							${a.details ? `<br><small><strong>Details:</strong> ${a.details}</small>` : ''}
-							${a.userId ? `<br><small><strong>User:</strong> ${a.userId}</small>` : ''}
-						</div>
-					`;
-					list.appendChild(li);
-				}
+			allActivityData = await res.json();
+			showingAll = false;
+			
+			// Display recent 10 logs
+			displayActivityLogs(allActivityData, false);
+			
+			// Show "Show All" button if there are more than 10 logs
+			if (allActivityData.length > 10) {
+				showAllBtn.style.display = 'inline-block';
 			}
+			
 		} catch (error) {
 			console.error('Error loading activity:', error);
 			alert('Error loading activity data');
 		} finally {
 			loadBtn.disabled = false;
-			loadBtn.textContent = 'Load Activity';
+			loadBtn.textContent = 'Load Recent Activity';
+		}
+	};
+	
+	document.getElementById('showAll').onclick = () => {
+		if (allActivityData.length > 0) {
+			showingAll = true;
+			displayActivityLogs(allActivityData, true);
+			
+			// Hide the "Show All" button and show "Show Recent" instead
+			const showAllBtn = document.getElementById('showAll');
+			showAllBtn.textContent = 'Show Recent Only';
+			showAllBtn.onclick = () => {
+				showingAll = false;
+				displayActivityLogs(allActivityData, false);
+				showAllBtn.textContent = 'Show All Logs';
+				showAllBtn.onclick = document.getElementById('showAll').onclick;
+			};
 		}
 	};
 	
 	function logout() {
 		localStorage.removeItem('token');
 		location.href = '/login.html';
+	}
+	
+	// Admin functions for undo/redo
+	async function undoLast() {
+		try {
+			const res = await fetch('/api/visits/undo-last', {
+				method: 'POST',
+				headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') }
+			});
+			if (res.ok) {
+				alert('Last action undone successfully!');
+			} else if (res.status === 404) {
+				alert('No action to undo or error occurred');
+			} else {
+				alert('Error undoing last action');
+			}
+		} catch (error) {
+			alert('Error undoing last action');
+		}
+	}
+
+	async function redoLast() {
+		try {
+			const res = await fetch('/api/visits/redo-last', {
+				method: 'POST',
+				headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') }
+			});
+			if (res.ok) {
+				alert('Last action redone successfully!');
+			} else if (res.status === 404) {
+				alert('No action to redo or error occurred');
+			} else {
+				alert('Error redoing last action');
+			}
+		} catch (error) {
+			alert('Error redoing last action');
+		}
 	}
 	</script>
 </body>

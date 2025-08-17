@@ -20,6 +20,10 @@
 				<a href="/visits.html" class="nav-link">Visits</a>
 				<a href="/activity.html" class="nav-link">Activity Logs</a>
 				<a href="/register.html" class="nav-link">Admin Panel</a>
+				<div id="adminNavControls" style="display: none; margin-left: 1rem;">
+					<button type="button" class="btn btn-warning btn-sm" onclick="undoLast()" title="Undo Last Action">↶ Undo</button>
+					<button type="button" class="btn btn-info btn-sm" onclick="redoLast()" title="Redo Last Action">↷ Redo</button>
+				</div>
 				<a href="#" onclick="logout()" class="nav-link">Logout</a>
 			</div>
 		</nav>
@@ -107,6 +111,16 @@
 			console.log('User permissions:', perms);
 			
 			const hasPatientPermission = perms.includes('Patients.Read');
+			
+			// Check if user is admin and show admin controls
+			// Admin users have all permissions, so if they have many permissions, they're likely admin
+			const isAdmin = perms.length > 10 || perms.includes('Doctors.Delete') || perms.includes('Patients.Delete');
+			if (isAdmin) {
+				const adminNavControls = document.getElementById('adminNavControls');
+				if (adminNavControls) {
+					adminNavControls.style.display = 'inline-block';
+				}
+			}
 			console.log('Has Patients.Read permission:', hasPatientPermission);
 			
 			if (!hasPatientPermission) {
@@ -127,7 +141,7 @@
 		}
 	})();
 	
-	document.getElementById('load').onclick = async () => {
+	async function loadPatients() {
 		list.innerHTML = '';
 		const loadBtn = document.getElementById('load');
 		loadBtn.disabled = true;
@@ -170,7 +184,9 @@
 			loadBtn.disabled = false;
 			loadBtn.textContent = 'Load Patients';
 		}
-	};
+	}
+
+	document.getElementById('load').onclick = loadPatients;
 	
 	// Add Patient Form
 	document.getElementById('addPatientForm').onsubmit = async (e) => {
@@ -197,8 +213,8 @@
 				alert('Patient added successfully!');
 				e.target.reset();
 			} else {
-				const text = await res.text();
-				alert('Error: ' + text);
+				const response = await res.json();
+				alert('Error: ' + (response.message || 'Failed to add patient'));
 			}
 		} catch (error) {
 			alert('Error adding patient');
@@ -234,9 +250,11 @@
 			}
 			
 			const allPatients = await res.json();
-			const foundPatients = allPatients.filter(p => 
-				`${p.firstName} ${p.lastName}`.toLowerCase() === patientName.toLowerCase()
-			);
+			const foundPatients = allPatients.filter(p => {
+				const fullName = `${p.firstName} ${p.lastName}`.toLowerCase().trim();
+				const searchName = patientName.toLowerCase().trim();
+				return fullName === searchName || fullName.includes(searchName) || searchName.includes(fullName);
+			});
 			
 			if (foundPatients.length === 0) {
 				alert('No patient found with that name');
@@ -304,8 +322,8 @@
 				updatePatientDetails.classList.add('hidden');
 				document.getElementById('findPatientForm').reset();
 			} else {
-				const text = await res.text();
-				alert('Error: ' + text);
+				const response = await res.json();
+				alert('Error: ' + (response.message || 'Failed to update patient'));
 			}
 		} catch (error) {
 			alert('Error updating patient');
@@ -337,40 +355,31 @@
 				return;
 			}
 			
-			// Search for patient by name
-			const res = await fetch('/api/patients', { headers: authHeaders() });
-			if (!res.ok) {
-				alert('Error searching for patient');
-				return;
-			}
-			
-			const allPatients = await res.json();
-			const foundPatients = allPatients.filter(p => 
-				`${p.firstName} ${p.lastName}`.toLowerCase() === patientName.toLowerCase()
-			);
-			
-			if (foundPatients.length === 0) {
-				alert('No patient found with that name');
-				return;
-			}
-			
-			if (foundPatients.length > 1) {
-				alert(`Multiple patients found with name "${patientName}". Please be more specific.`);
-				return;
-			}
-			
-			// Delete the patient using cascade delete
+			// Delete the patient using cascade delete - let backend handle name matching
 			const deleteRes = await fetch(`/api/patients/delete-by-name?patientFullName=${encodeURIComponent(patientName)}`, { 
 				method: 'DELETE', 
 				headers: authHeaders() 
 			});
 			
 			if (deleteRes.ok) {
-				alert('Patient deleted successfully!');
-				e.target.reset();
+				try {
+					const response = await deleteRes.json();
+					alert(response.message || 'Patient deleted successfully!');
+					e.target.reset();
+				} catch (jsonError) {
+					// If JSON parsing fails, show a generic success message
+					alert('Patient deleted successfully!');
+					e.target.reset();
+				}
 			} else {
-				const text = await deleteRes.text();
-				alert('Error: ' + text);
+				try {
+					const response = await deleteRes.json();
+					alert('Error: ' + (response.message || 'Failed to delete patient'));
+				} catch (jsonError) {
+					// If JSON parsing fails, show the raw text
+					const text = await deleteRes.text();
+					alert('Error: ' + text);
+				}
 			}
 		} catch (error) {
 			alert('Error deleting patient');
@@ -383,6 +392,47 @@
 	function logout() {
 		localStorage.removeItem('token');
 		location.href = '/login.html';
+	}
+	
+	// Admin functions for undo/redo
+	async function undoLast() {
+		try {
+			const res = await fetch('/api/patients/undo-last', {
+				method: 'POST',
+				headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') }
+			});
+			if (res.ok) {
+				alert('Last patient action undone successfully!');
+				loadPatients(); // Refresh the list
+			} else if (res.status === 404) {
+				alert('No patient action to undo');
+			} else {
+				const text = await res.text();
+				alert('Error undoing last patient action: ' + text);
+			}
+		} catch (error) {
+			alert('Error undoing last patient action');
+		}
+	}
+
+	async function redoLast() {
+		try {
+			const res = await fetch('/api/patients/redo-last', {
+				method: 'POST',
+				headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') }
+			});
+			if (res.ok) {
+				alert('Last patient action redone successfully!');
+				loadPatients(); // Refresh the list
+			} else if (res.status === 404) {
+				alert('No patient action to redo');
+			} else {
+				const text = await res.text();
+				alert('Error redoing last patient action: ' + text);
+			}
+		} catch (error) {
+			alert('Error redoing last patient action');
+		}
 	}
 	</script>
 </body>

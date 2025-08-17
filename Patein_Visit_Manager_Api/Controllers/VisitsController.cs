@@ -33,8 +33,8 @@ namespace Patein_Visit_Manager_Api.Controllers
 			try
 			{
 				IEnumerable<Visit> result;
-				if (patientName != null || doctorName != null || date != null || type != null)
-				{
+			if (patientName != null || doctorName != null || date != null || type != null)
+			{
 					result = await _repo.SearchAsync(patientName, doctorName, date, type);
 					await _activityLogService.LogActivityAsync("Search Visits", true, $"Searched with filters: Patient={patientName}, Doctor={doctorName}, Date={date}, Type={type}");
 				}
@@ -73,8 +73,8 @@ namespace Patein_Visit_Manager_Api.Controllers
 		public async Task<IActionResult> GetById(int id)
 		{
 			try
-			{
-				var v = await _repo.GetByIdAsync(id);
+		{
+			var v = await _repo.GetByIdAsync(id);
 				if (v == null)
 				{
 					await _activityLogService.LogActivityAsync("Get Visit By ID", false, $"Visit ID {id} not found");
@@ -140,13 +140,13 @@ namespace Patein_Visit_Manager_Api.Controllers
 					return BadRequest("Patient has existing visits within 30 minutes of this time. Please choose a different time.");
 				}
 				
-				var v = new Visit { PatientId = req.PatientId, DoctorId = req.DoctorId, VisitDate = req.VisitDate, VisitType = req.VisitType, Notes = req.Notes, DurationMinutes = req.DurationMinutes };
-				var id = await _repo.CreateAsync(v);
-				v.Id = id;
+			var v = new Visit { PatientId = req.PatientId, DoctorId = req.DoctorId, VisitDate = req.VisitDate, VisitType = req.VisitType, Notes = req.Notes, DurationMinutes = req.DurationMinutes };
+			var id = await _repo.CreateAsync(v);
+			v.Id = id;
 				
 				await _activityLogService.LogActivityAsync("Create Visit", true, $"Created visit ID: {id}, Patient: {req.PatientId}, Doctor: {req.DoctorId}, Type: {req.VisitType}");
 				
-				return CreatedAtAction(nameof(GetById), new { id }, v);
+			return CreatedAtAction(nameof(GetById), new { id }, v);
 			}
 			catch (Exception ex)
 			{
@@ -249,8 +249,8 @@ namespace Patein_Visit_Manager_Api.Controllers
 		public async Task<IActionResult> Update(int id, [FromBody] VisitCreateRequest req)
 		{
 			try
-			{
-				var v = await _repo.GetByIdAsync(id);
+		{
+			var v = await _repo.GetByIdAsync(id);
 				if (v == null)
 				{
 					await _activityLogService.LogActivityAsync("Update Visit", false, $"Visit ID {id} not found");
@@ -266,7 +266,7 @@ namespace Patein_Visit_Manager_Api.Controllers
 				v.Notes = req.Notes; 
 				v.DurationMinutes = req.DurationMinutes;
 				
-				var ok = await _repo.UpdateAsync(v);
+			var ok = await _repo.UpdateAsync(v);
 				if (ok)
 				{
 					await _activityLogService.LogActivityAsync("Update Visit", true, $"Updated visit ID: {id}, Patient: {req.PatientId}, Doctor: {req.DoctorId}, Type: {req.VisitType}");
@@ -285,6 +285,66 @@ namespace Patein_Visit_Manager_Api.Controllers
 			}
 		}
 
+		[HttpPut("{id:int}/details")]
+		[Authorize(Policy = "Visits.Update")]
+		public async Task<IActionResult> UpdateDetails(int id, [FromBody] VisitUpdateDetailsRequest req)
+		{
+			try
+			{
+				var v = await _repo.GetByIdAsync(id);
+				if (v == null)
+				{
+					await _activityLogService.LogActivityAsync("Update Visit Details", false, $"Visit ID {id} not found");
+					return NotFound();
+				}
+				
+				// Validate visit date range (2010-2026)
+				var visitYear = req.VisitDate.Year;
+				if (visitYear < 2010 || visitYear > 2026)
+				{
+					await _activityLogService.LogActivityAsync("Update Visit Details", false, "Invalid visit date: must be between 2010-2026");
+					return BadRequest("Visit date must be between 2010 and 2026");
+				}
+				
+				// Validate Visit Type (not empty)
+				if (string.IsNullOrWhiteSpace(req.VisitType))
+				{
+					await _activityLogService.LogActivityAsync("Update Visit Details", false, "Visit type is required");
+					return BadRequest("Visit type is required");
+				}
+				
+				// Validate Duration (1-480 minutes)
+				if (req.DurationMinutes < 1 || req.DurationMinutes > 480)
+				{
+					await _activityLogService.LogActivityAsync("Update Visit Details", false, "Invalid duration: must be between 1-480 minutes");
+					return BadRequest("Duration must be between 1 and 480 minutes");
+				}
+				
+				// Only update the visit details, keep patient and doctor IDs unchanged
+				v.VisitDate = req.VisitDate;
+				v.VisitType = req.VisitType;
+				v.Notes = req.Notes;
+				v.DurationMinutes = req.DurationMinutes;
+				
+				var ok = await _repo.UpdateAsync(v);
+				if (ok)
+				{
+					await _activityLogService.LogActivityAsync("Update Visit Details", true, $"Updated visit details ID: {id}, Type: {req.VisitType}");
+					return Ok(new { message = "Visit details updated successfully" });
+				}
+				else
+				{
+					await _activityLogService.LogActivityAsync("Update Visit Details", false, $"Failed to update visit details ID: {id}");
+					return StatusCode(500, new { message = "Failed to update visit details" });
+				}
+			}
+			catch (Exception ex)
+			{
+				await _activityLogService.LogActivityAsync("Update Visit Details", false, $"Error updating visit details ID {id}: {ex.Message}");
+				throw;
+			}
+		}
+
 		[HttpDelete("{id:int}")]
 		[Authorize(Policy = "Visits.Delete")]
 		public async Task<IActionResult> Delete(int id)
@@ -298,7 +358,7 @@ namespace Patein_Visit_Manager_Api.Controllers
 					return NotFound();
 				}
 				
-				var ok = await _repo.DeleteAsync(id);
+			var ok = await _repo.DeleteAsync(id);
 				if (ok)
 				{
 					await _activityLogService.LogActivityAsync("Delete Visit", true, $"Deleted visit ID: {id}, Patient: {visit.PatientId}, Doctor: {visit.DoctorId}, Type: {visit.VisitType}");

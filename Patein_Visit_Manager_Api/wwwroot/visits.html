@@ -20,6 +20,10 @@
 				<a href="/visits.html" class="nav-link active">Visits</a>
 				<a href="/activity.html" class="nav-link">Activity Logs</a>
 				<a href="/register.html" class="nav-link">Admin Panel</a>
+				<div id="adminNavControls" style="display: none; margin-left: 1rem;">
+					<button type="button" class="btn btn-warning btn-sm" onclick="undoLast()" title="Undo Last Action">↶ Undo</button>
+					<button type="button" class="btn btn-info btn-sm" onclick="redoLast()" title="Redo Last Action">↷ Redo</button>
+				</div>
 				<a href="#" onclick="logout()" class="nav-link">Logout</a>
 			</div>
 		</nav>
@@ -97,13 +101,13 @@
 			<h2 class="card-header">Search Visits</h2>
 			<form id="searchForm">
 				<div class="form-grid">
-					<select id="searchCriteria" required>
-						<option value="">Select Search Criteria</option>
-						<option value="patient">Patient Full Name</option>
-						<option value="doctor">Doctor Full Name</option>
-						<option value="visitType">Visit Type</option>
-						<option value="dateRange">Date Range</option>
-					</select>
+									<select id="searchCriteria" required>
+					<option value="">Select Search Criteria</option>
+					<option value="patient">Patient Full Name</option>
+					<option value="doctor">Doctor Full Name</option>
+					<option value="visitType">Visit Type</option>
+					<option value="dateRange">Date Range</option>
+				</select>
 				</div>
 				
 				<!-- Patient Name Search -->
@@ -128,6 +132,8 @@
 						</select>
 					</div>
 				</div>
+				
+
 				
 				<!-- Date Range Search -->
 				<div id="dateRangeSearch" class="search-option hidden">
@@ -161,7 +167,10 @@
 		</div>
 		
 		<div class="list-container fade-in">
-			<div class="list-header">Visit Results</div>
+			<div class="list-header">
+				Visit Results
+				<button type="button" class="btn btn-secondary" onclick="loadAllVisits()" style="float: right; margin-left: 10px;">Load All Visits</button>
+			</div>
 			<div id="list"></div>
 		</div>
 	</div>
@@ -191,7 +200,7 @@
 						fees.forEach(fee => {
 							const option = document.createElement('option');
 							option.value = fee.visitType;
-							option.textContent = `${fee.visitType} ($${fee.price})`;
+							option.textContent = `${fee.visitType} (PKR ${fee.price})`;
 							dropdown.appendChild(option);
 						});
 					}
@@ -205,15 +214,53 @@
 	// Load visit types on page load
 	populateVisitTypeDropdowns();
 	
+	// Load all visits on page load
+	loadAllVisits();
+	
 	// Check if user is admin and show admin controls
 	(async () => {
 		try {
+			// First try the permissions endpoint
 			const res = await fetch('/api/auth/permissions', { headers: authHeaders() });
 			const perms = res.ok ? await res.json() : [];
-			const isAdmin = perms.includes('Admin') || perms.includes('admin');
+			let isAdmin = perms.includes('Admin') || perms.includes('admin');
+			
+			console.log('Permissions:', perms); // Debug log
+			console.log('Is Admin (from permissions):', isAdmin); // Debug log
+			
+			// Fallback: check JWT token directly
+			if (!isAdmin) {
+				const token = localStorage.getItem('token');
+				if (token) {
+					try {
+						const payload = JSON.parse(atob(token.split('.')[1]));
+						const role = payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
+						isAdmin = role === 'Admin' || role === 'admin';
+						console.log('Role from JWT:', role); // Debug log
+						console.log('Is Admin (from JWT):', isAdmin); // Debug log
+					} catch (e) {
+						console.error('Error parsing JWT:', e);
+					}
+				}
+			}
 			
 			if (isAdmin) {
-				document.getElementById('adminControls').style.display = 'block';
+				// Show admin controls in navigation bar
+				const adminNavControls = document.getElementById('adminNavControls');
+				if (adminNavControls) {
+					adminNavControls.style.display = 'inline-block';
+					console.log('Admin nav controls shown'); // Debug log
+				} else {
+					console.error('Admin nav controls element not found'); // Debug log
+				}
+				
+				// Hide the old admin controls section
+				const adminControls = document.getElementById('adminControls');
+				if (adminControls) {
+					adminControls.style.display = 'none';
+				}
+			} else {
+				console.log('User is not admin, hiding controls'); // Debug log
 			}
 		} catch (error) {
 			console.error('Error checking admin permissions:', error);
@@ -283,14 +330,20 @@
 			}
 			
 			// Check for doctor existence
-			const doctorSearchRes = await fetch(`/api/doctors/search?firstName=${doctorName.split(' ')[0]}&lastName=${doctorName.split(' ').slice(1).join(' ')}`, { headers: authHeaders() });
-			const existingDoctors = doctorSearchRes.ok ? await doctorSearchRes.json() : [];
+			const doctorSearchRes = await fetch('/api/doctors', { headers: authHeaders() });
+			const allDoctors = doctorSearchRes.ok ? await doctorSearchRes.json() : [];
 			
-			if (existingDoctors.length === 0) {
-				if (!confirm(`Doctor "${doctorName}" not found. Do you want to create this doctor?`)) {
-					alert('Please enter a correct doctor name');
-					return;
-				}
+			// Search for doctor by full name (case insensitive)
+			const foundDoctors = allDoctors.filter(d => {
+				const fullName = `${d.firstName} ${d.lastName}`.toLowerCase().trim();
+				const searchName = doctorName.toLowerCase().trim();
+				return fullName === searchName || fullName.includes(searchName) || searchName.includes(fullName);
+			});
+			
+			if (foundDoctors.length === 0) {
+				alert(`Doctor "${doctorName}" not found. Please enter a correct doctor name.`);
+				document.getElementById('dfn').focus();
+				return;
 			}
 			
 			const body = {
@@ -432,20 +485,21 @@
 				notes: document.getElementById('unt').value
 			};
 			
-			const res = await fetch(`/api/visits/${visitId}`, { 
+			const res = await fetch(`/api/visits/${visitId}/details`, { 
 				method: 'PUT', 
 				headers: { 'Content-Type': 'application/json', ...authHeaders() }, 
 				body: JSON.stringify(body) 
 			});
 			
 			if (res.ok) {
-				alert('Visit updated successfully!');
+				const response = await res.json();
+				alert(response.message || 'Visit updated successfully!');
 				e.target.reset();
 				updateVisitDetails.classList.add('hidden');
 				document.getElementById('findVisitForm').reset();
 			} else {
-				const text = await res.text();
-				alert('Error: ' + text);
+				const response = await res.json();
+				alert('Error: ' + (response.message || 'Failed to update visit'));
 			}
 		} catch (error) {
 			alert('Error updating visit');
@@ -545,26 +599,12 @@
 					document.getElementById('spatientName').focus();
 					return;
 				}
-				// Validate name format
-				const nameRegex = /^[a-zA-Z\s]+$/;
-				if (!nameRegex.test(searchValue)) {
-					alert('Patient name should contain only alphabets and spaces');
-					document.getElementById('spatientName').focus();
-					return;
-				}
 				params.append('patientFullName', searchValue);
 				
 			} else if (criteria === 'doctor') {
 				searchValue = document.getElementById('sdoctorName').value.trim();
 				if (!searchValue) {
 					alert('Please enter a doctor name');
-					document.getElementById('sdoctorName').focus();
-					return;
-				}
-				// Validate name format
-				const nameRegex = /^[a-zA-Z\s]+$/;
-				if (!nameRegex.test(searchValue)) {
-					alert('Doctor name should contain only alphabets and spaces');
 					document.getElementById('sdoctorName').focus();
 					return;
 				}
@@ -579,6 +619,7 @@
 				}
 				params.append('visitType', searchValue);
 				
+
 			} else if (criteria === 'dateRange') {
 				const startDate = document.getElementById('startDate').value;
 				const endDate = document.getElementById('endDate').value;
@@ -593,8 +634,8 @@
 					return;
 				}
 				
-				if (startDate) params.append('startDate', startDate);
-				if (endDate) params.append('endDate', endDate);
+				if (startDate) params.append('dateFrom', startDate);
+				if (endDate) params.append('dateTo', endDate);
 			}
 			
 			// Perform search based on criteria
@@ -602,9 +643,22 @@
 			if (criteria === 'patient') {
 				res = await fetch(`/api/visits/by-patient/${encodeURIComponent(searchValue)}`, { headers: authHeaders() });
 			} else if (criteria === 'doctor') {
-				res = await fetch(`/api/visits/by-doctor-name?${params.toString()}`, { headers: authHeaders() });
+				// Use the main search endpoint with doctor name parameter
+				res = await fetch(`/api/visits?doctorName=${encodeURIComponent(searchValue)}`, { headers: authHeaders() });
+			} else if (criteria === 'visitType') {
+				// Use the main search endpoint with visit type parameter
+				res = await fetch(`/api/visits?type=${encodeURIComponent(searchValue)}`, { headers: authHeaders() });
+			} else if (criteria === 'dateRange') {
+				// Use search-detailed endpoint for date range
+				const searchParams = new URLSearchParams();
+				const startDate = document.getElementById('startDate').value;
+				const endDate = document.getElementById('endDate').value;
+				if (startDate) searchParams.append('dateFrom', startDate);
+				if (endDate) searchParams.append('dateTo', endDate);
+				res = await fetch(`/api/visits/search-detailed?${searchParams.toString()}`, { headers: authHeaders() });
 			} else {
-				res = await fetch(`/api/visits/search?${params.toString()}`, { headers: authHeaders() });
+				// Default to main search endpoint
+				res = await fetch(`/api/visits?${params.toString()}`, { headers: authHeaders() });
 			}
 			
 			if (res.ok) {
@@ -626,7 +680,7 @@
 					});
 				}
 				
-				displayVisits(data);
+				await displayVisits(data);
 			} else {
 				const text = await res.text();
 				alert('Error: ' + text);
@@ -742,7 +796,23 @@
 		}
 	};
 	
-	function displayVisits(visits) {
+	// Load all visits function
+	async function loadAllVisits() {
+		try {
+			const res = await fetch('/api/visits', { headers: authHeaders() });
+			if (res.ok) {
+				const data = await res.json();
+				await displayVisits(data);
+			} else {
+				const text = await res.text();
+				alert('Error loading visits: ' + text);
+			}
+		} catch (error) {
+			alert('Error loading visits');
+		}
+	}
+
+	async function displayVisits(visits) {
 		list.innerHTML = '';
 		if (visits.length === 0) {
 			const li = document.createElement('li');
@@ -750,18 +820,51 @@
 			li.textContent = 'No visits found';
 			list.appendChild(li);
 		} else {
-			for (const v of visits) {
-			const li = document.createElement('li');
-				li.className = 'list-item';
-				li.innerHTML = `
-					<div class="list-item-content">
-						<strong>${v.id}:</strong> Patient ${v.patientId} | Doctor ${v.doctorId} | 
-						${new Date(v.visitDate).toLocaleString()} | ${v.visitType} | ${v.durationMinutes} min
-						${v.notes ? `| Notes: ${v.notes}` : ''}
-					</div>
-				`;
-			list.appendChild(li);
-		}
+			// Check if the first visit has patientName and doctorName (VisitSearchResult)
+			const hasNames = visits.length > 0 && visits[0].hasOwnProperty('patientName') && visits[0].hasOwnProperty('doctorName');
+			
+			if (hasNames) {
+				// Display VisitSearchResult objects (already have names)
+				for (const v of visits) {
+					const li = document.createElement('li');
+					li.className = 'list-item';
+					li.innerHTML = `
+						<div class="list-item-content">
+							<strong>${v.id}:</strong> Patient: ${v.patientName} | Doctor: ${v.doctorName} | 
+							${new Date(v.visitDate).toLocaleString()} | ${v.visitType} | ${v.durationMinutes} min
+							${v.notes ? `| Notes: ${v.notes}` : ''}
+						</div>
+					`;
+					list.appendChild(li);
+				}
+			} else {
+				// Display regular Visit objects (need to lookup names)
+				// Get all patients and doctors for name lookup
+				const [patientsRes, doctorsRes] = await Promise.all([
+					fetch('/api/patients', { headers: authHeaders() }),
+					fetch('/api/doctors', { headers: authHeaders() })
+				]);
+				
+				const patients = patientsRes.ok ? await patientsRes.json() : [];
+				const doctors = doctorsRes.ok ? await doctorsRes.json() : [];
+				
+				// Create lookup maps
+				const patientMap = new Map(patients.map(p => [p.id, `${p.firstName} ${p.lastName}`]));
+				const doctorMap = new Map(doctors.map(d => [d.id, `${d.firstName} ${d.lastName}`]));
+				
+				for (const v of visits) {
+					const li = document.createElement('li');
+					li.className = 'list-item';
+					li.innerHTML = `
+						<div class="list-item-content">
+							<strong>${v.id}:</strong> Patient: ${patientMap.get(v.patientId) || `ID ${v.patientId}`} | Doctor: ${doctorMap.get(v.doctorId) || `ID ${v.doctorId}`} | 
+							${new Date(v.visitDate).toLocaleString()} | ${v.visitType} | ${v.durationMinutes} min
+							${v.notes ? `| Notes: ${v.notes}` : ''}
+						</div>
+					`;
+					list.appendChild(li);
+				}
+			}
 		}
 	}
 	

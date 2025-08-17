@@ -42,3 +42,4 @@ GO
 
 PRINT 'ActivityLogs table updated successfully with Details and UserId fields.';
 PRINT 'Activity_GetAll stored procedure updated to include new fields.';
+

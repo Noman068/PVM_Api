@@ -9,7 +9,12 @@
 <body>
 	<div class="container">
 		<div class="page-header">
-			<h1 class="page-title">Admin Panel</h1>
+			<div style="display: flex; align-items: center; gap: 1rem;">
+				<a href="/index.html" class="btn btn-secondary" style="text-decoration: none; padding: 8px 16px; border-radius: 4px; display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 500;">
+					← Back to Dashboard
+				</a>
+				<h1 class="page-title">Admin Panel</h1>
+			</div>
 		</div>
 		
 		<div id="guard" class="status-container status-error hidden"></div>
@@ -60,14 +65,16 @@
 		try {
 			const payload = JSON.parse(atob(token.split('.')[1]));
 			const role = payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
-			if (role !== 'Admin') {
+			
+			// Check for both 'Admin' and 'admin' (case insensitive)
+			if (role !== 'Admin' && role !== 'admin') {
 				guard.textContent = 'Only Admin can access this page.'; 
 				guard.classList.remove('hidden');
 			} else { 
 				content.classList.remove('hidden'); 
 				renderPermissions(); 
 			}
-		} catch { 
+		} catch (error) { 
 			guard.textContent = 'Invalid token. Login again.'; 
 			guard.classList.remove('hidden');
 		}

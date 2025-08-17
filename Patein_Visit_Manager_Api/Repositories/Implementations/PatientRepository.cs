@@ -1,6 +1,7 @@
 // Author: Noman Nawaz Cheema
 // Date: 2025-08-16
 
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
@@ -69,7 +70,7 @@ namespace Patein_Visit_Manager_Api.Repositories.Implementations
 			return null;
 		}
 
-		public async Task<int> CreateAsync(Patient patient)
+		public async Task<int> CreateAsync(Patient patient, string performedBy = null, string role = null)
 		{
 			using var conn = _connectionFactory.CreateConnection();
 			var db = (DbConnection)conn;
@@ -81,11 +82,13 @@ namespace Patein_Visit_Manager_Api.Repositories.Implementations
 			AddParam(cmd, "@LastName", patient.LastName);
 			AddParam(cmd, "@Phone", (object?)patient.Phone ?? DBNull.Value);
 			AddParam(cmd, "@Email", (object?)patient.Email ?? DBNull.Value);
+			AddParam(cmd, "@PerformedBy", (object?)performedBy ?? DBNull.Value);
+			AddParam(cmd, "@Role", (object?)role ?? DBNull.Value);
 			var result = await cmd.ExecuteScalarAsync();
 			return (result is int id) ? id : System.Convert.ToInt32(result);
 		}
 
-		public async Task<bool> UpdateAsync(Patient patient)
+		public async Task<bool> UpdateAsync(Patient patient, string performedBy = null, string role = null)
 		{
 			using var conn = _connectionFactory.CreateConnection();
 			var db = (DbConnection)conn;
@@ -98,11 +101,13 @@ namespace Patein_Visit_Manager_Api.Repositories.Implementations
 			AddParam(cmd, "@LastName", patient.LastName);
 			AddParam(cmd, "@Phone", (object?)patient.Phone ?? DBNull.Value);
 			AddParam(cmd, "@Email", (object?)patient.Email ?? DBNull.Value);
+			AddParam(cmd, "@PerformedBy", (object?)performedBy ?? DBNull.Value);
+			AddParam(cmd, "@Role", (object?)role ?? DBNull.Value);
 			var rows = await cmd.ExecuteScalarAsync();
 			return System.Convert.ToInt32(rows) > 0;
 		}
 
-		public async Task<bool> DeleteAsync(int id)
+		public async Task<bool> DeleteAsync(int id, string performedBy = null, string role = null)
 		{
 			using var conn = _connectionFactory.CreateConnection();
 			var db = (DbConnection)conn;
@@ -111,8 +116,36 @@ namespace Patein_Visit_Manager_Api.Repositories.Implementations
 			cmd.CommandText = "Patient_Delete";
 			cmd.CommandType = CommandType.StoredProcedure;
 			AddParam(cmd, "@Id", id);
+			AddParam(cmd, "@PerformedBy", (object?)performedBy ?? DBNull.Value);
+			AddParam(cmd, "@Role", (object?)role ?? DBNull.Value);
 			var rows = await cmd.ExecuteScalarAsync();
 			return System.Convert.ToInt32(rows) > 0;
+		}
+
+		public async Task<bool> UndoAsync(int id)
+		{
+			using var conn = _connectionFactory.CreateConnection();
+			var db = (DbConnection)conn;
+			await db.OpenAsync();
+			using var cmd = db.CreateCommand();
+			cmd.CommandText = "Patient_Undo";
+			cmd.CommandType = CommandType.StoredProcedure;
+			AddParam(cmd, "@PatientId", id);
+			var result = await cmd.ExecuteScalarAsync();
+			return result != null && Convert.ToInt32(result) == 1;
+		}
+
+		public async Task<bool> RedoAsync(int id)
+		{
+			using var conn = _connectionFactory.CreateConnection();
+			var db = (DbConnection)conn;
+			await db.OpenAsync();
+			using var cmd = db.CreateCommand();
+			cmd.CommandText = "Patient_Redo";
+			cmd.CommandType = CommandType.StoredProcedure;
+			AddParam(cmd, "@PatientId", id);
+			var result = await cmd.ExecuteScalarAsync();
+			return result != null && Convert.ToInt32(result) == 1;
 		}
 
 		private static void AddParam(IDbCommand cmd, string name, object value)

@@ -1,8 +1,8 @@
 wwwroot\register.html
-wwwroot\doctors.html
-wwwroot\activity.html
 wwwroot\patients.html
+wwwroot\doctors.html
 wwwroot\visits.html
-wwwroot\index.html
 wwwroot\css\site.css
+wwwroot\index.html
+wwwroot\activity.html
 wwwroot\login.html

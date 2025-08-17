@@ -64,7 +64,7 @@ namespace Patein_Visit_Manager_Api.Services
 				cmd.Parameters.Add(new SqlParameter("@Action", action));
 				cmd.Parameters.Add(new SqlParameter("@Performed", performed));
 				cmd.Parameters.Add(new SqlParameter("@Role", role));
-				cmd.Parameters.Add(new SqlParameter("@Timestamp", DateTime.UtcNow));
+				cmd.Parameters.Add(new SqlParameter("@Timestamp", DateTime.Now));
 				cmd.Parameters.Add(new SqlParameter("@Details", details));
 				cmd.Parameters.Add(new SqlParameter("@UserId", userId));
 				await cmd.ExecuteNonQueryAsync();

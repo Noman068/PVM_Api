@@ -261,16 +261,8 @@ namespace Patein_Visit_Manager_Api.Repositories.Implementations
 			cmd.CommandType = CommandType.StoredProcedure;
 			Add(cmd, "@PatientName", (object?)patientName ?? DBNull.Value);
 			Add(cmd, "@DoctorName", (object?)doctorName ?? DBNull.Value);
-			if (date.HasValue)
-			{
-				Add(cmd, "@DateFrom", date.Value.Date);
-				Add(cmd, "@DateTo", date.Value.Date);
-			}
-			else
-			{
-				Add(cmd, "@DateFrom", DBNull.Value);
-				Add(cmd, "@DateTo", DBNull.Value);
-			}
+			// Use single date parameter as per the stored procedure definition
+			Add(cmd, "@Date", (object?)date?.Date ?? DBNull.Value);
 			Add(cmd, "@Type", (object?)type ?? DBNull.Value);
 			using var reader = await cmd.ExecuteReaderAsync();
 			while (await reader.ReadAsync()) list.Add(Map(reader));

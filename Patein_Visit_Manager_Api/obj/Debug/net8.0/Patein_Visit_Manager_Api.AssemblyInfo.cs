@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Patein_Visit_Manager_Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9c2781d86bd9111dd87f91f9ebf8ff7424c8c466")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fbffd7b9c47ee850c9b892f921d6375cccd35921")]
 [assembly: System.Reflection.AssemblyProductAttribute("Patein_Visit_Manager_Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Patein_Visit_Manager_Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

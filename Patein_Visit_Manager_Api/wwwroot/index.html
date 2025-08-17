@@ -22,6 +22,10 @@
 					<a href="/visits.html" class="nav-link">Visits</a>
 					<a href="/activity.html" class="nav-link">Activity Logs</a>
 					<a href="/register.html" class="nav-link">Admin Panel</a>
+					<div id="adminNavControls" style="display: none; margin-left: 1rem;">
+						<button type="button" class="btn btn-warning btn-sm" onclick="undoLast()" title="Undo Last Action">↶ Undo</button>
+						<button type="button" class="btn btn-info btn-sm" onclick="redoLast()" title="Redo Last Action">↷ Redo</button>
+					</div>
 					<a href="#" onclick="logout()" class="nav-link">Logout</a>
 				</div>
 			</nav>
@@ -58,6 +62,11 @@
 					link.classList.add('active');
 				}
 			});
+			
+			// Check if user is admin and show admin controls
+			if (role === 'Admin' || role === 'admin') {
+				document.getElementById('adminNavControls').style.display = 'inline-block';
+			}
 		} catch { 
 			guard.textContent = 'Invalid token. Please login again.'; 
 			guard.classList.remove('hidden');
@@ -67,6 +76,43 @@
 	function logout() {
 		localStorage.removeItem('token');
 		location.href = '/login.html';
+	}
+	
+	// Admin functions for undo/redo
+	async function undoLast() {
+		try {
+			const res = await fetch('/api/visits/undo-last', {
+				method: 'POST',
+				headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') }
+			});
+			if (res.ok) {
+				alert('Last action undone successfully!');
+			} else if (res.status === 404) {
+				alert('No action to undo or error occurred');
+			} else {
+				alert('Error undoing last action');
+			}
+		} catch (error) {
+			alert('Error undoing last action');
+		}
+	}
+
+	async function redoLast() {
+		try {
+			const res = await fetch('/api/visits/redo-last', {
+				method: 'POST',
+				headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') }
+			});
+			if (res.ok) {
+				alert('Last action redone successfully!');
+			} else if (res.status === 404) {
+				alert('No action to redo or error occurred');
+			} else {
+				alert('Error redoing last action');
+			}
+		} catch (error) {
+			alert('Error redoing last action');
+		}
 	}
 	</script>
 </body>

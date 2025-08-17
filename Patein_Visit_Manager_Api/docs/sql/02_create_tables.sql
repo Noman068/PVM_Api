@@ -1,5 +1,4 @@
--- Author: Noman Nawaz Cheema
--- Date: 2025-08-16
+
 
 USE [pateint_visit_manager];
 GO
@@ -64,6 +63,36 @@ BEGIN
     );
 END
 
+IF OBJECT_ID('DoctorHistory', 'U') IS NULL
+BEGIN
+    CREATE TABLE DoctorHistory (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        DoctorId INT NOT NULL,
+        Action NVARCHAR(20) NOT NULL,
+        BeforeJson NVARCHAR(MAX) NULL,
+        AfterJson NVARCHAR(MAX) NULL,
+        PerformedBy NVARCHAR(200) NOT NULL,
+        Role NVARCHAR(100) NOT NULL,
+        Timestamp DATETIME2 NOT NULL DEFAULT (SYSUTCDATETIME()),
+        Undone BIT NOT NULL DEFAULT (0)
+    );
+END
+
+IF OBJECT_ID('PatientHistory', 'U') IS NULL
+BEGIN
+    CREATE TABLE PatientHistory (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        PatientId INT NOT NULL,
+        Action NVARCHAR(20) NOT NULL,
+        BeforeJson NVARCHAR(MAX) NULL,
+        AfterJson NVARCHAR(MAX) NULL,
+        PerformedBy NVARCHAR(200) NOT NULL,
+        Role NVARCHAR(100) NOT NULL,
+        Timestamp DATETIME2 NOT NULL DEFAULT (SYSUTCDATETIME()),
+        Undone BIT NOT NULL DEFAULT (0)
+    );
+END
+
 IF OBJECT_ID('dbo.Fees','U') IS NULL
 CREATE TABLE dbo.Fees (
 	Id INT IDENTITY(1,1) PRIMARY KEY,
@@ -78,7 +107,9 @@ CREATE TABLE dbo.ActivityLogs (
 	Action NVARCHAR(50) NOT NULL,
 	Performed BIT NOT NULL,
 	Role NVARCHAR(50) NOT NULL,
-	Timestamp DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+	Timestamp DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+	Details NVARCHAR(1000) NULL,
+	UserId NVARCHAR(200) NULL
 );
 GO
 

@@ -76,4 +76,12 @@ namespace Patein_Visit_Manager_Api.Models.DTOs
 		public int DurationMinutes { get; set; }
 		public string? Notes { get; set; }
 	}
+
+	public class VisitUpdateDetailsRequest
+	{
+		public DateTime VisitDate { get; set; }
+		public string VisitType { get; set; }
+		public int DurationMinutes { get; set; }
+		public string? Notes { get; set; }
+	}
 }

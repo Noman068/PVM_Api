@@ -104,7 +104,11 @@ namespace Patein_Visit_Manager_Api.Controllers
 					Phone = request.Phone,
 					Email = request.Email
 				};
-				var id = await _repository.CreateAsync(patient);
+				// Get user information for history tracking
+				var userName = User.Identity?.Name ?? "Unknown";
+				var userRole = User.Claims.FirstOrDefault(c => c.Type == "role")?.Value ?? "User";
+				
+				var id = await _repository.CreateAsync(patient, userName, userRole);
 				patient.Id = id;
 				
 				await _activityLogService.LogActivityAsync("Create Patient", true, $"Created patient ID: {id}, Name: {request.FirstName} {request.LastName}");
@@ -137,7 +141,11 @@ namespace Patein_Visit_Manager_Api.Controllers
 				entity.Phone = request.Phone;
 				entity.Email = request.Email;
 				
-				var ok = await _repository.UpdateAsync(entity);
+				// Get user information for history tracking
+				var userName = User.Identity?.Name ?? "Unknown";
+				var userRole = User.Claims.FirstOrDefault(c => c.Type == "role")?.Value ?? "User";
+				
+				var ok = await _repository.UpdateAsync(entity, userName, userRole);
 				if (!ok)
 				{
 					await _activityLogService.LogActivityAsync("Update Patient", false, $"Failed to update patient ID: {id}");
@@ -167,7 +175,11 @@ namespace Patein_Visit_Manager_Api.Controllers
 					return NotFound();
 				}
 				
-				var ok = await _repository.DeleteAsync(id);
+				// Get user information for history tracking
+				var userName = User.Identity?.Name ?? "Unknown";
+				var userRole = User.Claims.FirstOrDefault(c => c.Type == "role")?.Value ?? "User";
+				
+				var ok = await _repository.DeleteAsync(id, userName, userRole);
 				if (!ok)
 				{
 					await _activityLogService.LogActivityAsync("Delete Patient", false, $"Failed to delete patient ID: {id}");
@@ -205,22 +217,110 @@ namespace Patein_Visit_Manager_Api.Controllers
 				cmd.CommandType = CommandType.StoredProcedure;
 				cmd.Parameters.Add(new SqlParameter("@FirstName", parts[0]));
 				cmd.Parameters.Add(new SqlParameter("@LastName", parts[1]));
-				var result = await cmd.ExecuteNonQueryAsync();
 				
-				if (result > 0)
+				// Use ExecuteScalarAsync to get the return value from the stored procedure
+				var result = await cmd.ExecuteScalarAsync();
+				var success = result != null && Convert.ToInt32(result) == 1;
+				
+				// Log the actual result for debugging
+				await _activityLogService.LogActivityAsync("Delete Patient Debug", true, $"Stored procedure result: {result}, Success: {success}");
+				
+				if (success)
 				{
 					await _activityLogService.LogActivityAsync("Delete Patient By Name", true, $"Deleted patient: {patientFullName}");
-					return NoContent();
+					return Ok(new { message = "Patient deleted successfully", patientName = patientFullName });
 				}
 				else
 				{
 					await _activityLogService.LogActivityAsync("Delete Patient By Name", false, $"Patient not found: {patientFullName}");
-					return NotFound();
+					return NotFound(new { message = "Patient not found", patientName = patientFullName });
 				}
 			}
 			catch (Exception ex)
 			{
 				await _activityLogService.LogActivityAsync("Delete Patient By Name", false, $"Error deleting patient {patientFullName}: {ex.Message}");
+				throw;
+			}
+		}
+
+		[HttpPost("undo-last")]
+		[Authorize(Roles = "Admin")]
+		public async Task<IActionResult> UndoLast([FromServices] Patein_Visit_Manager_Api.Data.ISqlConnectionFactory factory)
+		{
+			try
+			{
+				using var conn = factory.CreateConnection();
+				var db = (SqlConnection)conn;
+				await db.OpenAsync();
+				using var cmd = db.CreateCommand();
+				cmd.CommandText = "SELECT TOP 1 PatientId FROM PatientHistory WHERE Undone = 0 ORDER BY Id DESC";
+				cmd.CommandType = CommandType.Text;
+				
+				var result = await cmd.ExecuteScalarAsync();
+				if (result == null)
+				{
+					await _activityLogService.LogActivityAsync("Undo Last Patient", false, "No patient action to undo");
+					return NotFound("No patient action to undo");
+				}
+				
+				var patientId = Convert.ToInt32(result);
+				var ok = await _repository.UndoAsync(patientId);
+				
+				if (ok)
+				{
+					await _activityLogService.LogActivityAsync("Undo Last Patient", true, $"Undid last patient action ID: {patientId}");
+					return Ok(new { message = "Last patient action undone successfully", patientId });
+				}
+				else
+				{
+					await _activityLogService.LogActivityAsync("Undo Last Patient", false, $"Failed to undo last patient action ID: {patientId}");
+					return StatusCode(500, "Failed to undo last patient action");
+				}
+			}
+			catch (Exception ex)
+			{
+				await _activityLogService.LogActivityAsync("Undo Last Patient", false, $"Error: {ex.Message}");
+				throw;
+			}
+		}
+
+		[HttpPost("redo-last")]
+		[Authorize(Roles = "Admin")]
+		public async Task<IActionResult> RedoLast([FromServices] Patein_Visit_Manager_Api.Data.ISqlConnectionFactory factory)
+		{
+			try
+			{
+				using var conn = factory.CreateConnection();
+				var db = (SqlConnection)conn;
+				await db.OpenAsync();
+				using var cmd = db.CreateCommand();
+				cmd.CommandText = "SELECT TOP 1 PatientId FROM PatientHistory WHERE Undone = 1 ORDER BY Id DESC";
+				cmd.CommandType = CommandType.Text;
+				
+				var result = await cmd.ExecuteScalarAsync();
+				if (result == null)
+				{
+					await _activityLogService.LogActivityAsync("Redo Last Patient", false, "No patient action to redo");
+					return NotFound("No patient action to redo");
+				}
+				
+				var patientId = Convert.ToInt32(result);
+				var ok = await _repository.RedoAsync(patientId);
+				
+				if (ok)
+				{
+					await _activityLogService.LogActivityAsync("Redo Last Patient", true, $"Redid last patient action ID: {patientId}");
+					return Ok(new { message = "Last patient action redone successfully", patientId });
+				}
+				else
+				{
+					await _activityLogService.LogActivityAsync("Redo Last Patient", false, $"Failed to redo last patient action ID: {patientId}");
+					return StatusCode(500, "Failed to redo last patient action");
+				}
+			}
+			catch (Exception ex)
+			{
+				await _activityLogService.LogActivityAsync("Redo Last Patient", false, $"Error: {ex.Message}");
 				throw;
 			}
 		}
